@@ -2,8 +2,16 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_HOST} ^www[.]labelprinter[.]app(:80)?$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://www.labelprinter.app%{REQUEST_URI} [R=308,L,NE]
+</IfModule>
+
 <IfModule mod_headers.c>
     Header always set Origin-Agent-Cluster "?1"
     Header always set Permissions-Policy "tools=(self)"
+    Header always set Origin-Trial "AlyseC5xS/iHOjBX+z4jNdmQJhJ7KHUi6nsSb3PJ7Q3D/vaWgxMp1sMaA6J70AnbKosHob2Qkw1W0+K0oSWopAsAAABUeyJvcmlnaW4iOiJodHRwczovL3d3dy5sYWJlbHByaW50ZXIuYXBwOjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MDYzNjQ4MDB9" "expr=%{HTTPS} == 'on' && tolower(%{HTTP_HOST}) =~ /^www[.]labelprinter[.]app(:443)?$/"
     Header always set Origin-Trial "Ardh6VKT3lLdladuxuHVWL1Sz8pCulB1GUGw7VQnZHng0yJQj5DbQDVqbB6HyWkpQiPBPDTaZuIe7NDsOrWG6QsAAABQeyJvcmlnaW4iOiJodHRwczovL2xhYmVscHJpbnRlci5hcHA6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0=" "expr=tolower(%{HTTP_HOST}) =~ /^labelprinter[.]app(:443)?$/"
 </IfModule>
