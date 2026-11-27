@@ -16,7 +16,7 @@ The app exposes browser-side WebMCP tools so external in-browser agents can insp
 - Browser responses must keep the page origin-keyed and permitted for WebMCP:
   - `Origin-Agent-Cluster: ?1`
   - `Permissions-Policy: tools=(self)`
-- For native origin-trial access on a public deployment, supply a current token issued for that origin. Set `WEBMCP_ORIGIN_TRIAL_TOKEN` for Express or configure the `Origin-Trial` response header on the Apache host.
+- Production serves the WebMCP `Origin-Trial` header for `https://labelprinter.app` from `src/.htaccess`. Renew it in [Chrome Origin Trials](https://developer.chrome.com/origintrials/#/trials/my). For Express deployments, set `WEBMCP_ORIGIN_TRIAL_TOKEN` to a token issued for the deployment origin.
 
 ## Runtime Behavior
 

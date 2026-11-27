@@ -5,4 +5,5 @@
 <IfModule mod_headers.c>
     Header always set Origin-Agent-Cluster "?1"
     Header always set Permissions-Policy "tools=(self)"
+    Header always set Origin-Trial "Ardh6VKT3lLdladuxuHVWL1Sz8pCulB1GUGw7VQnZHng0yJQj5DbQDVqbB6HyWkpQiPBPDTaZuIe7NDsOrWG6QsAAABQeyJvcmlnaW4iOiJodHRwczovL2xhYmVscHJpbnRlci5hcHA6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0=" "expr=tolower(%{HTTP_HOST}) =~ /^labelprinter[.]app(:443)?$/"
 </IfModule>
