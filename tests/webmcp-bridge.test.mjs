@@ -7,7 +7,7 @@ import { describe, it } from 'node:test'
 import { WebMcpBridge } from '../src/ui/WebMcpBridge.mjs'
 
 /**
- * Parses one WebMCP tool response payload.
+ * Parses one legacy navigator WebMCP tool response.
  * @param {{ content?: Array<{ type?: string, text?: string }> }} response
  * @returns {Record<string, any>}
  */
@@ -81,6 +81,12 @@ describe('webmcp-bridge', () => {
         assert.equal(actionTool.title, 'Labelprinter action')
         assert.equal(typeof actionTool.execute, 'function')
         assert.equal(actionTool.inputSchema.type, 'object')
+        for (const tool of registeredTools) {
+            assert.equal(tool.outputSchema?.type, 'object', tool.name)
+        }
+        const context = await toolMap.get('get_label_context').execute({})
+        assert.equal(context.ok, true)
+        assert.equal(context.context.itemCount, 0)
         assert.deepEqual(actionTool.annotations, {
             readOnlyHint: false,
             untrustedContentHint: true
@@ -353,14 +359,12 @@ describe('webmcp-bridge', () => {
         })
 
         await bridge.init()
-        const response = await registeredTool.execute({
+        const payload = await registeredTool.execute({
             actions: [{ action: 'export_project_json' }, { action: 'get_ui_state' }]
         })
-        const outputText = String(response?.content?.[0]?.text || '')
-        const payload = parseToolResponse(response)
 
         assert.equal(payload.ok, true)
-        assert.equal(outputText.length <= 1500, true)
+        assert.equal(JSON.stringify(payload).length <= 1500, true)
         assert.equal(payload.warnings.some((warning) => warning.includes('shortened')), true)
         assert.equal(payload.results.some((entry) => entry.action === 'export_project_json'), true)
         assert.equal(payload.results.some((entry) => entry.action === 'get_ui_state'), true)
@@ -430,8 +434,8 @@ describe('webmcp-bridge', () => {
         })
 
         await bridge.init()
-        const contextPayload = parseToolResponse(await registeredTools.get('get_label_context').execute({}))
-        const validationPayload = parseToolResponse(await registeredTools.get('validate_project').execute({}))
+        const contextPayload = await registeredTools.get('get_label_context').execute({})
+        const validationPayload = await registeredTools.get('validate_project').execute({})
 
         assert.equal(contextPayload.ok, true)
         assert.equal(contextPayload.context.label.media, 'W24')
@@ -447,6 +451,21 @@ describe('webmcp-bridge', () => {
             true
         )
         assert.equal(validationPayload.validation.warnings.length >= 1, true)
+
+        const longMessage = '\u0001'.repeat(1600)
+        parameterPanel.validation.errors.push({ message: longMessage })
+        parameterPanel.validation.warnings.push({ message: longMessage })
+        const shortContext = await registeredTools.get('get_label_context').execute({})
+        const shortValidation = await registeredTools.get('validate_project').execute({})
+        const shortPreparation = await registeredTools.get('prepare_print').execute({})
+        for (const payload of [shortContext, shortValidation, shortPreparation]) {
+            assert.ok(payload.warnings[0].includes('shortened'))
+            assert.ok(JSON.stringify(payload).length <= 1500)
+        }
+        assert.equal(shortContext.context.itemCount, 2)
+        assert.equal(shortValidation.validation.valid, false)
+        assert.equal(shortPreparation.ready, false)
+        assert.equal(shortPreparation.focusedPrintButton, false)
     })
 
     it('serves prepare_print and import_label_data without silently printing', async () => {
@@ -519,13 +538,12 @@ describe('webmcp-bridge', () => {
         })
 
         await bridge.init()
-        const importPayload = parseToolResponse(
-            await registeredTools.get('import_label_data').execute({
-                rows: [{ name: 'Andres' }, { name: 'Maria' }],
-                sourceName: 'rows.json'
-            })
-        )
-        const preparePayload = parseToolResponse(await registeredTools.get('prepare_print').execute({}))
+        const importTool = registeredTools.get('import_label_data')
+        const importPayload = await importTool.execute({
+            rows: [{ name: 'Andres' }, { name: 'Maria' }],
+            sourceName: 'rows.json'
+        })
+        const preparePayload = await registeredTools.get('prepare_print').execute({})
 
         assert.equal(importPayload.ok, true)
         assert.equal(importPayload.imported.rowCount, 2)
@@ -540,6 +558,16 @@ describe('webmcp-bridge', () => {
         assert.equal(preparePayload.validation.parameterBatchCount, 2)
         assert.deepEqual(focusCalls, ['print'])
         assert.deepEqual(runCalls, [])
+
+        const failedImport = await importTool.execute({ json: '{' })
+        assert.equal(failedImport.ok, false)
+        assert.equal(failedImport.errors.length, 1)
+        const shortImport = await importTool.execute({ rows: [{ name: 'Maria' }], sourceName: 'x'.repeat(2000) })
+        assert.equal(shortImport.ok, true)
+        assert.equal(shortImport.imported.rowCount, 1)
+        assert.equal(shortImport.parameterState.rowCount, 1)
+        assert.ok(shortImport.warnings[0].includes('shortened'))
+        assert.ok(JSON.stringify(shortImport).length <= 1500)
     })
 
     it('applies project-patched WebMCP actions for BLE, parameters, and Google font links', async () => {

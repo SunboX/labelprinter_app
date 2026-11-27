@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { WebMcpBridgeSchemaUtils } from './WebMcpBridgeSchemaUtils.mjs'
+import { WebMcpOutputSchemas } from './WebMcpOutputSchemas.mjs'
+import { WebMcpResponseBudgetUtils } from './WebMcpResponseBudgetUtils.mjs'
 
 export const WEB_MCP_TOOL_NAMES = Object.freeze({
     action: 'labelprinter_action',
@@ -25,16 +27,25 @@ export class WebMcpToolDefinitions {
      *   executePreparePrint: Function,
      *   executeImportLabelData: Function
      * }} callbacks
+     * @param {boolean} legacy Whether to keep the navigator API's MCP text response.
      * @returns {Array<Record<string, any>>}
      */
-    static build(callbacks) {
+    static build(callbacks, legacy) {
         return [
             WebMcpToolDefinitions.#buildActionToolDefinition(callbacks.executeAction),
             WebMcpToolDefinitions.#buildLabelContextToolDefinition(callbacks.executeLabelContext),
             WebMcpToolDefinitions.#buildValidateProjectToolDefinition(callbacks.executeValidateProject),
             WebMcpToolDefinitions.#buildPreparePrintToolDefinition(callbacks.executePreparePrint),
             WebMcpToolDefinitions.#buildImportLabelDataToolDefinition(callbacks.executeImportLabelData)
-        ]
+        ].map(({ outputSchema, execute, ...definition }) => ({
+            ...definition,
+            ...(legacy ? {} : { outputSchema }),
+            execute: async (input) => {
+                const result = await execute(input)
+                const text = WebMcpResponseBudgetUtils.serializeEnvelope(result, definition.name)
+                return legacy ? { content: [{ type: 'text', text }] } : JSON.parse(text)
+            }
+        }))
     }
 
     /**
@@ -49,6 +60,7 @@ export class WebMcpToolDefinitions {
             description:
                 'Execute Labelprinter editor actions and extended app controls in one ordered action pipeline.',
             inputSchema: WebMcpBridgeSchemaUtils.buildInputSchema(),
+            outputSchema: WebMcpOutputSchemas.action(),
             annotations: {
                 readOnlyHint: false,
                 untrustedContentHint: true
@@ -68,6 +80,7 @@ export class WebMcpToolDefinitions {
             title: 'Get label context',
             description: 'Return compact current label state, selected items, parameters, and warnings.',
             inputSchema: WebMcpBridgeSchemaUtils.buildEmptyInputSchema(),
+            outputSchema: WebMcpOutputSchemas.labelContext(),
             annotations: {
                 readOnlyHint: true,
                 untrustedContentHint: true
@@ -87,6 +100,7 @@ export class WebMcpToolDefinitions {
             title: 'Validate project',
             description: 'Check the current label for print readiness and return actionable warnings or errors.',
             inputSchema: WebMcpBridgeSchemaUtils.buildEmptyInputSchema(),
+            outputSchema: WebMcpOutputSchemas.validateProject(),
             annotations: {
                 readOnlyHint: true,
                 untrustedContentHint: true
@@ -106,6 +120,7 @@ export class WebMcpToolDefinitions {
             title: 'Prepare print',
             description: 'Run print preflight checks and focus the visible print control for user confirmation.',
             inputSchema: WebMcpBridgeSchemaUtils.buildPreparePrintInputSchema(),
+            outputSchema: WebMcpOutputSchemas.preparePrint(),
             annotations: {
                 readOnlyHint: false,
                 untrustedContentHint: true
@@ -125,6 +140,7 @@ export class WebMcpToolDefinitions {
             title: 'Import label data',
             description: 'Import parameter row data for batch labels from JSON rows.',
             inputSchema: WebMcpBridgeSchemaUtils.buildImportLabelDataInputSchema(),
+            outputSchema: WebMcpOutputSchemas.importLabelData(),
             annotations: {
                 readOnlyHint: false,
                 untrustedContentHint: true

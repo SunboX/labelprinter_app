@@ -10,12 +10,13 @@ The app exposes browser-side WebMCP tools so external in-browser agents can insp
 
 ## Requirements
 
-- Chrome 149 or newer with the WebMCP origin trial enabled for `https://labelprinter.app:443`.
-- Local development can also use `chrome://flags/#enable-webmcp-testing`; relaunch Chrome after enabling the flag.
+- Run `npm install` and `npm start`, then open [the local app](http://localhost:3000/src/).
+- Enable `chrome://flags/#enable-webmcp-testing` and relaunch Chrome to test native WebMCP. Chrome 160.0.8173.0 and later return `Tool` objects from `getTools()`.
+- Localhost loads `@w3c/webmcp-polyfill` when neither browser registration API is available. This allows discovery and calls in the page, including in DevTools. Integration with browser agents requires native browser support.
 - Browser responses must keep the page origin-keyed and permitted for WebMCP:
   - `Origin-Agent-Cluster: ?1`
   - `Permissions-Policy: tools=(self)`
-  - `Origin-Trial: <WebMCP token>`
+- For native origin-trial access on a public deployment, supply a current token issued for that origin. Set `WEBMCP_ORIGIN_TRIAL_TOKEN` for Express or configure the `Origin-Trial` response header on the Apache host.
 
 ## Runtime Behavior
 
@@ -31,7 +32,21 @@ The app exposes browser-side WebMCP tools so external in-browser agents can insp
 - Tool annotations use `untrustedContentHint: true`; read-only tools also set `readOnlyHint: true`.
 - Cross-origin exposure: none. Do not pass `exposedTo` unless a specific trusted origin is approved.
 - Registration is automatic when the API is available.
-- Unsupported browsers keep running with no behavior change.
+- All five tools publish `outputSchema` through `document.modelContext`. Parse the JSON string returned by `executeTool()` to read the result object. The older `navigator.modelContext` path still returns the MCP text content envelope.
+
+Use the discovered object directly for execution. Read its attributes explicitly to inspect or copy metadata.
+
+```js
+const context = document.modelContext
+const tools = await context.getTools()
+const tool = tools.find(({ name }) => name === 'get_label_context')
+if (tool) {
+    const { name, description, outputSchema } = tool
+    const source = tool.source ?? tool.window
+    const result = JSON.parse(await context.executeTool(tool, {}))
+    console.log({ name, description, outputSchema, source, result })
+}
+```
 
 ## Main Action Tool Contract
 
@@ -45,7 +60,7 @@ Input shape:
 }
 ```
 
-Output shape (single MCP text content with JSON):
+Output shape:
 
 ```json
 {
@@ -58,7 +73,7 @@ Output shape (single MCP text content with JSON):
 }
 ```
 
-Large responses are shortened to stay within Chrome's current WebMCP tool-output guidance. The shortened JSON stays parseable, keeps `ok`, `executed`, `errors`, `warnings`, and result action names, and preserves compact supported-value/capability fields needed for follow-up calls.
+Large responses are shortened to fit the app's 1,500-character output budget. Shortened responses include a warning and retain core action or preflight results so callers can still validate the reply against the advertised schema.
 
 ## Focused Tool Contracts
 

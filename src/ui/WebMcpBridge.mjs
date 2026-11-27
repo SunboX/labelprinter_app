@@ -4,7 +4,6 @@
 
 import { WebMcpBridgeSchemaUtils } from './WebMcpBridgeSchemaUtils.mjs'
 import { WebMcpProjectInspector } from './WebMcpProjectInspector.mjs'
-import { WebMcpResponseBudgetUtils } from './WebMcpResponseBudgetUtils.mjs'
 import { WEB_MCP_TOOL_NAMES, WebMcpToolDefinitions } from './WebMcpToolDefinitions.mjs'
 
 const WEB_MCP_SOURCE_LABEL = 'WebMCP'
@@ -58,12 +57,13 @@ export class WebMcpBridge {
      * @returns {Promise<boolean>}
      */
     async init() {
-        const modelContext = this.#resolveModelContext()
-        if (!modelContext) return false
-        const toolDefinitions = this.#buildToolDefinitions()
         try {
+            const modelContext = await this.#resolveModelContext()
+            if (!modelContext) return false
+            const legacy = modelContext !== this.#runtime.document?.modelContext
+            const toolDefinitions = this.#buildToolDefinitions(legacy)
             for (const toolDefinition of toolDefinitions) {
-                await Promise.resolve(modelContext.registerTool(toolDefinition))
+                await modelContext.registerTool(toolDefinition)
             }
             return true
         } catch (error) {
@@ -74,39 +74,47 @@ export class WebMcpBridge {
 
     /**
      * Resolves the current WebMCP modelContext from the active runtime.
-     * @returns {{ registerTool: Function } | null}
+     * @returns {Promise<{ registerTool: Function } | null>}
      */
-    #resolveModelContext() {
+    async #resolveModelContext() {
         const documentRef = this.#runtime?.document
-        const navigatorRef = this.#runtime?.navigator
-        const candidates = [documentRef?.modelContext, navigatorRef?.modelContext]
-        for (const modelContext of candidates) {
-            if (!modelContext || typeof modelContext !== 'object') continue
-            if (typeof modelContext.registerTool === 'function') {
-                return modelContext
-            }
+        const nativeContext = documentRef?.modelContext
+        if (typeof nativeContext?.registerTool === 'function') return nativeContext
+        const legacyContext = this.#runtime?.navigator?.modelContext
+        if (typeof legacyContext?.registerTool === 'function') return legacyContext
+
+        const hostname = documentRef?.location?.hostname
+        if (this.#runtime.isSecureContext && ['localhost', '127.0.0.1', '[::1]'].includes(hostname)) {
+            const { installWebMCP } = await import('@w3c/webmcp-polyfill')
+            installWebMCP()
+            const polyfilledContext = documentRef.modelContext
+            if (typeof polyfilledContext?.registerTool === 'function') return polyfilledContext
         }
         return null
     }
 
     /**
      * Builds all WebMCP tool definitions.
+     * @param {boolean} legacy
      * @returns {Array<Record<string, any>>}
      */
-    #buildToolDefinitions() {
-        return WebMcpToolDefinitions.build({
-            executeAction: async (input) => this.#executeTool(input),
-            executeLabelContext: async () => this.#executeLabelContextTool(),
-            executeValidateProject: async () => this.#executeValidateProjectTool(),
-            executePreparePrint: async (input) => this.#executePreparePrintTool(input),
-            executeImportLabelData: async (input) => this.#executeImportLabelDataTool(input)
-        })
+    #buildToolDefinitions(legacy) {
+        return WebMcpToolDefinitions.build(
+            {
+                executeAction: (input) => this.#executeTool(input),
+                executeLabelContext: () => this.#executeLabelContextTool(),
+                executeValidateProject: () => this.#executeValidateProjectTool(),
+                executePreparePrint: () => this.#executePreparePrintTool(),
+                executeImportLabelData: (input) => this.#executeImportLabelDataTool(input)
+            },
+            legacy
+        )
     }
 
     /**
-     * Executes one tool invocation and returns the MCP content payload.
+     * Executes an ordered batch of WebMCP actions.
      * @param {Record<string, any>} input
-     * @returns {Promise<{ content: Array<{ type: 'text', text: string }> }>}
+     * @returns {Promise<Record<string, any>>}
      */
     async #executeTool(input) {
         const envelope = {
@@ -130,62 +138,47 @@ export class WebMcpBridge {
 
         envelope.ok = envelope.errors.length === 0
         envelope.uiState = this.#safeGetUiStateSnapshot()
-        return {
-            content: [
-                {
-                    type: 'text',
-                    text: WebMcpResponseBudgetUtils.serializeEnvelope(envelope, {
-                        toolName: WEB_MCP_TOOL_NAMES.action
-                    })
-                }
-            ]
-        }
+        return envelope
     }
 
     /**
      * Executes the focused label-context tool.
-     * @returns {Promise<{ content: Array<{ type: 'text', text: string }> }>}
+     * @returns {Record<string, any>}
      */
-    async #executeLabelContextTool() {
-        const context = this.#buildLabelContext()
-        return this.#buildToolResponse({ ok: true, context }, WEB_MCP_TOOL_NAMES.labelContext)
+    #executeLabelContextTool() {
+        return { ok: true, context: this.#buildLabelContext() }
     }
 
     /**
      * Executes the focused project-validation tool.
-     * @returns {Promise<{ content: Array<{ type: 'text', text: string }> }>}
+     * @returns {Promise<Record<string, any>>}
      */
     async #executeValidateProjectTool() {
         await this.#waitForParameterValidation()
-        const validation = this.#buildProjectValidation()
-        return this.#buildToolResponse({ ok: true, validation }, WEB_MCP_TOOL_NAMES.validateProject)
+        return { ok: true, validation: this.#buildProjectValidation() }
     }
 
     /**
      * Executes print preparation without starting printer output.
-     * @param {Record<string, any>} _input
-     * @returns {Promise<{ content: Array<{ type: 'text', text: string }> }>}
+     * @returns {Promise<Record<string, any>>}
      */
-    async #executePreparePrintTool(_input) {
+    async #executePreparePrintTool() {
         await this.#waitForParameterValidation()
         const validation = this.#buildProjectValidation()
         const focusedPrintButton = validation.printReady ? this.#focusPrintButton() : false
-        return this.#buildToolResponse(
-            {
-                ok: true,
-                ready: validation.printReady,
-                userActionRequired: true,
-                focusedPrintButton,
-                validation
-            },
-            WEB_MCP_TOOL_NAMES.preparePrint
-        )
+        return {
+            ok: true,
+            ready: validation.printReady,
+            userActionRequired: true,
+            focusedPrintButton,
+            validation
+        }
     }
 
     /**
      * Executes focused parameter data import.
      * @param {Record<string, any>} input
-     * @returns {Promise<{ content: Array<{ type: 'text', text: string }> }>}
+     * @returns {Promise<Record<string, any>>}
      */
     async #executeImportLabelDataTool(input) {
         try {
@@ -193,42 +186,16 @@ export class WebMcpBridge {
             const sourceName = String(input?.sourceName || WEB_MCP_SOURCE_LABEL).trim() || WEB_MCP_SOURCE_LABEL
             const sourceLabel = this.#resolveSourceLabel(input?.sourceLabel)
             await this.#applyParameterDataRows(rows, sourceName, sourceLabel)
-            return this.#buildToolResponse(
-                {
-                    ok: true,
-                    imported: {
-                        rowCount: rows.length,
-                        sourceName
-                    },
-                    parameterState: this.#buildParameterStateSnapshot()
+            return {
+                ok: true,
+                imported: {
+                    rowCount: rows.length,
+                    sourceName
                 },
-                WEB_MCP_TOOL_NAMES.importLabelData
-            )
+                parameterState: this.#buildParameterStateSnapshot()
+            }
         } catch (error) {
-            return this.#buildToolResponse(
-                {
-                    ok: false,
-                    errors: [this.#normalizeErrorMessage(error)]
-                },
-                WEB_MCP_TOOL_NAMES.importLabelData
-            )
-        }
-    }
-
-    /**
-     * Builds a serialized WebMCP content response.
-     * @param {Record<string, any>} payload
-     * @param {string} toolName
-     * @returns {{ content: Array<{ type: 'text', text: string }> }}
-     */
-    #buildToolResponse(payload, toolName) {
-        return {
-            content: [
-                {
-                    type: 'text',
-                    text: WebMcpResponseBudgetUtils.serializeEnvelope(payload, { toolName })
-                }
-            ]
+            return { ok: false, errors: [this.#normalizeErrorMessage(error)] }
         }
     }
 

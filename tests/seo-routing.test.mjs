@@ -5,7 +5,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { after, before, describe, it } from 'node:test'
 
@@ -17,7 +16,7 @@ describe('SEO route serving', () => {
         const port = await findFreePort()
         baseUrl = `http://127.0.0.1:${port}`
         serverProcess = spawn(process.execPath, ['src/server.mjs'], {
-            env: { ...process.env, PORT: String(port) },
+            env: { ...process.env, PORT: String(port), WEBMCP_ORIGIN_TRIAL_TOKEN: '' },
             stdio: ['ignore', 'pipe', 'pipe']
         })
         await waitForServerReady(serverProcess, baseUrl)
@@ -53,14 +52,31 @@ describe('SEO route serving', () => {
         }
     })
 
-    it('serves WebMCP origin-trial, origin-keying, and permissions headers', async () => {
-        const html = await readFile('src/index.html', 'utf8')
-        const originTrialToken = extractOriginTrialToken(html)
+    it('serves WebMCP origin-keying and permissions headers by default', async () => {
         const response = await fetch(`${baseUrl}/`, { redirect: 'manual' })
 
         assert.equal(response.headers.get('origin-agent-cluster'), '?1')
         assert.equal(response.headers.get('permissions-policy'), 'tools=(self)')
-        assert.equal(response.headers.get('origin-trial'), originTrialToken)
+        assert.equal(response.headers.get('origin-trial'), null)
+    })
+
+    it('serves a WebMCP origin-trial token when configured', async () => {
+        const port = await findFreePort()
+        const url = `http://127.0.0.1:${port}/`
+        const originTrialToken = 'test-origin-trial-token'
+        const child = spawn(process.execPath, ['src/server.mjs'], {
+            env: { ...process.env, PORT: String(port), WEBMCP_ORIGIN_TRIAL_TOKEN: originTrialToken },
+            stdio: ['ignore', 'pipe', 'pipe']
+        })
+        const exited = once(child, 'exit')
+        try {
+            await waitForServerReady(child, url)
+            const response = await fetch(url)
+            assert.equal(response.headers.get('origin-trial'), originTrialToken)
+        } finally {
+            child.kill()
+            await exited
+        }
     })
 })
 
@@ -105,15 +121,4 @@ async function waitForServerReady(child, url) {
  */
 function delay(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-/**
- * Extracts the WebMCP origin-trial token from static HTML.
- * @param {string} html
- * @returns {string}
- */
-function extractOriginTrialToken(html) {
-    const match = String(html).match(/<meta\s+http-equiv="origin-trial"\s+content="([^"]+)"\s*\/>/)
-    assert.ok(match, 'expected origin-trial meta tag')
-    return match[1]
 }

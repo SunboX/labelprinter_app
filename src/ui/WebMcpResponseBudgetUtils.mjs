@@ -11,18 +11,20 @@ const DEFAULT_TOOL_NAME = 'labelprinter_action'
 export class WebMcpResponseBudgetUtils {
     /**
      * Serializes the WebMCP response while keeping oversized outputs concise.
-     * @param {{ ok: boolean, executed: string[], errors: string[], warnings: string[], results: any[], uiState: any }} envelope
-     * @param {{ outputCharBudget?: number, toolName?: string }} [options]
+     * @param {Record<string, any>} envelope
+     * @param {string} toolName
      * @returns {string}
      */
-    static serializeEnvelope(envelope, options = {}) {
-        const budget = Number.isFinite(Number(options.outputCharBudget))
-            ? Number(options.outputCharBudget)
-            : DEFAULT_OUTPUT_CHAR_BUDGET
-        const toolName = String(options.toolName || DEFAULT_TOOL_NAME)
-        const fullText = JSON.stringify(envelope, null, 2)
+    static serializeEnvelope(envelope, toolName) {
+        const budget = DEFAULT_OUTPUT_CHAR_BUDGET
+        const fullText = JSON.stringify(envelope)
         if (fullText.length <= budget) {
             return fullText
+        }
+
+        if (toolName !== DEFAULT_TOOL_NAME) {
+            const warnings = [WebMcpResponseBudgetUtils.#buildOutputShortenedWarning(fullText.length, budget)]
+            return JSON.stringify(WebMcpResponseBudgetUtils.#buildShortenedFocusedEnvelope(envelope, warnings))
         }
 
         const shortenedEnvelope = WebMcpResponseBudgetUtils.#buildShortenedOutputEnvelope(
@@ -47,14 +49,75 @@ export class WebMcpResponseBudgetUtils {
             return minimalText
         }
 
-        return JSON.stringify(
-            {
-                ok: Boolean(envelope.ok),
-                warnings: [WebMcpResponseBudgetUtils.#buildOutputShortenedWarning(fullText.length, budget)]
-            },
-            null,
-            2
-        )
+        return JSON.stringify({
+            ok: envelope.ok,
+            executed: WebMcpResponseBudgetUtils.#summarizeStringList(envelope.executed, 1, 48),
+            errors: WebMcpResponseBudgetUtils.#summarizeStringList(envelope.errors, 1, 80),
+            warnings: [WebMcpResponseBudgetUtils.#buildOutputShortenedWarning(fullText.length, budget)],
+            results: envelope.results.slice(0, 1).map(({ action }) => ({
+                action: WebMcpResponseBudgetUtils.#truncateText(action, 48)
+            })),
+            uiState: null
+        })
+    }
+
+    /**
+     * Preserves each focused tool's result contract when details exceed the output budget.
+     * @param {Record<string, any>} envelope
+     * @param {string[]} warnings
+     * @returns {Record<string, any>}
+     */
+    static #buildShortenedFocusedEnvelope(envelope, warnings) {
+        if (envelope.context) {
+            const { toolName, itemCount, parameters, parameterState } = envelope.context
+            return {
+                ok: true,
+                context: {
+                    toolName,
+                    itemCount,
+                    parameters: { definitionCount: parameters.definitionCount, rowCount: parameters.rowCount },
+                    parameterState: {
+                        rowCount: parameterState.rowCount,
+                        hasBlockingErrors: parameterState.hasBlockingErrors,
+                        validationErrorCount: parameterState.validationErrorCount,
+                        validationWarningCount: parameterState.validationWarningCount
+                    },
+                    warnings: WebMcpResponseBudgetUtils.#summarizeStringList(envelope.context.warnings, 1, 80)
+                },
+                warnings
+            }
+        }
+        if (envelope.validation) {
+            const { valid, printReady, errors, warnings: validationWarnings, itemCount, parameterBatchCount } =
+                envelope.validation
+            return {
+                ...envelope,
+                validation: {
+                    valid,
+                    printReady,
+                    errors: WebMcpResponseBudgetUtils.#summarizeStringList(errors, 1, 80),
+                    warnings: WebMcpResponseBudgetUtils.#summarizeStringList(validationWarnings, 1, 80),
+                    itemCount,
+                    parameterBatchCount
+                },
+                warnings
+            }
+        }
+        if (envelope.imported) {
+            const { rowCount, sourceName } = envelope.imported
+            const { rowCount: parameterRowCount, hasBlockingErrors } = envelope.parameterState
+            return {
+                ok: true,
+                imported: { rowCount, sourceName: WebMcpResponseBudgetUtils.#truncateText(sourceName, 80) },
+                parameterState: { rowCount: parameterRowCount, hasBlockingErrors },
+                warnings
+            }
+        }
+        return {
+            ok: false,
+            errors: WebMcpResponseBudgetUtils.#summarizeStringList(envelope.errors, 1, 80),
+            warnings
+        }
     }
 
     /**

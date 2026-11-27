@@ -18,8 +18,7 @@ const app = express()
 const port = Number(process.env.PORT) || 3000
 const rateLimitBuckets = new Map()
 const staticAssetOptions = { redirect: false }
-const WEB_MCP_ORIGIN_TRIAL_TOKEN =
-    'AjH3Mb+g5uL8e0Csze4isEVXg1owuWGXz9NdNiKxCAsCDcylQmsp0XsxSHtTMXVvPCUcMf1t4PSf556Z8JXKjwwAAABQeyJvcmlnaW4iOiJodHRwczovL2xhYmVscHJpbnRlci5hcHA6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTc5NDg3MzYwMH0='
+const webMcpOriginTrialToken = process.env.WEBMCP_ORIGIN_TRIAL_TOKEN?.trim()
 
 const DEFAULT_DOC_FILES = [
     'getting-started.md',
@@ -70,7 +69,9 @@ app.use(express.static(__dirname, staticAssetOptions))
 function applyWebMcpResponseHeaders(_req, res, next) {
     res.setHeader('Origin-Agent-Cluster', '?1')
     res.setHeader('Permissions-Policy', 'tools=(self)')
-    res.setHeader('Origin-Trial', WEB_MCP_ORIGIN_TRIAL_TOKEN)
+    if (webMcpOriginTrialToken) {
+        res.setHeader('Origin-Trial', webMcpOriginTrialToken)
+    }
     next()
 }
 
