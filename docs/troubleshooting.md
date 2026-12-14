@@ -122,6 +122,19 @@ Checks:
 
 See [printers-and-connections.md](./printers-and-connections.md) for the setup and the limits of this connection method.
 
+## App Looks Outdated After An Update
+
+Symptoms:
+
+- a new option is visible but does nothing (for example `Wi-Fi / LAN` without the `Network` fields)
+- the version in the footer is older than the published one
+
+Checks:
+
+- reload the page once with a hard reload (`Ctrl+Shift+R`, macOS `Cmd+Shift+R`)
+- production tells browsers to revalidate HTML, script, style, JSON and Markdown files on every load (`Cache-Control: no-cache` in `src/.htaccess`); a browser that cached files before version 1.2.1 may keep them for up to about two days
+- on other hosting, configure the same header; without it browsers guess a cache lifetime and can mix old and new files after a deployment
+
 ## USB Printer Not Listed
 
 Symptoms:

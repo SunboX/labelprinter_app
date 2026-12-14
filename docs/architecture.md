@@ -22,6 +22,12 @@ This repository is the label printer application (editor/UI) and references `lab
 - `src/server.mjs`: local development static server
 - `tests/`: app-focused unit and manual-test docs
 
+## Deployment And Caching
+
+- The app is served as unbundled ES modules with stable file names; there is no build step and no file name hashing.
+- `src/.htaccess` therefore sends `Cache-Control: no-cache` for `.html`, `.mjs`, `.js`, `.css`, `.json` and `.md` files (including `node_modules/`). Browsers keep their copy but revalidate it on every load, so a deployment takes effect with the next page load and files of two versions are never mixed.
+- The deploy workflow uploads `node_modules/` before the app code, because new app code may need new exports of a dependency.
+
 ## Worker Architecture
 
 - Worker RPC transport lives in `src/ui/WorkerRpcClient.mjs` and provides request correlation, timeout handling, and stale-response drop behavior.

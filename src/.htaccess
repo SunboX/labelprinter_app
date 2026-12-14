@@ -12,6 +12,14 @@
 <IfModule mod_headers.c>
     Header always set Origin-Agent-Cluster "?1"
     Header always set Permissions-Policy "tools=(self)"
+
+    # The app ships as unbundled modules with stable file names. Without this rule browsers guess
+    # a cache lifetime and mix cached old files with new ones for hours after a deployment.
+    # "no-cache" keeps the cached copy but asks the server first (a cheap 304 when unchanged).
+    <FilesMatch "\.(html|mjs|js|css|json|md)$">
+        Header always set Cache-Control "no-cache"
+    </FilesMatch>
+
     Header always set Origin-Trial "AlyseC5xS/iHOjBX+z4jNdmQJhJ7KHUi6nsSb3PJ7Q3D/vaWgxMp1sMaA6J70AnbKosHob2Qkw1W0+K0oSWopAsAAABUeyJvcmlnaW4iOiJodHRwczovL3d3dy5sYWJlbHByaW50ZXIuYXBwOjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MDYzNjQ4MDB9" "expr=%{HTTPS} == 'on' && tolower(%{HTTP_HOST}) =~ /^www[.]labelprinter[.]app(:443)?$/"
     Header always set Origin-Trial "Ardh6VKT3lLdladuxuHVWL1Sz8pCulB1GUGw7VQnZHng0yJQj5DbQDVqbB6HyWkpQiPBPDTaZuIe7NDsOrWG6QsAAABQeyJvcmlnaW4iOiJodHRwczovL2xhYmVscHJpbnRlci5hcHA6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0=" "expr=tolower(%{HTTP_HOST}) =~ /^labelprinter[.]app(:443)?$/"
 </IfModule>
