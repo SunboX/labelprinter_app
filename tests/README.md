@@ -154,3 +154,14 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - Expected: the stylesheet is loaded, the font appears in the dropdown, becomes selectable, and is stored in project JSON for load/share.
 - Manual: after adding a Google font, reload the browser tab.
 - Expected: the previously added Google font remains available in the font dropdown.
+
+## Wi-Fi / LAN printing
+- Unit: `tests/network-printer-panel.test.mjs` covers the Network section: address input and validation, remembered address and model, connection check, blocked browser permission, and the link to the printer web page.
+- Unit: `tests/network-printer-preferences.test.mjs` covers what the browser remembers about the network printer: address, model, tape width of the last job, and that the width is forgotten with the address.
+- Unit: `tests/network-printer-message-utils.test.mjs` checks the English and German texts for every network error and for the connection check.
+- Unit: `tests/print-controller-network.test.mjs` prints through the toolkit's browser backend with a scripted `fetch`: request target and body, the tape question before the first job and after a width change, missing address, unreachable printer, denied permission, and a connection lost after hand-over.
+- Unit: `tests/connection-settings-panel.test.mjs` verifies backend switching, BLE fields, the model list restricted to network models, the automatic model choice, and that the printer address stays out of saved projects.
+- Unit: `tests/network-printing-wiring.test.mjs` verifies page elements, assistant/WebMCP backend lists, matching texts in both languages, stylesheet import, and that no server route is involved.
+- Manual: open the app, set Backend to `Wi-Fi / LAN`, enter the printer address, and print a label. On the hosted HTTPS app use Chrome or Edge 142 or newer and allow local network access when asked.
+- Expected: **Printer model** lists only `P750W` and `E550W`; the Network section reports that a device answers; before the first print the app asks whether the matching tape is loaded; the status names the tape width a few seconds after Print; the label is printed; a second print started right away prints after the first one.
+- Manual (tape check): select a width that is not loaded and print. Expected: the app asks about the tape; after a yes the printer prints nothing and shows a message that has to be confirmed on the device.

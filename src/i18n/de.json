@@ -81,6 +81,7 @@
             "backend": "Backend",
             "backendUsb": "WebUSB (USB)",
             "backendBle": "WebBluetooth (BLE)",
+            "backendNet": "WLAN / LAN",
             "model": "Druckermodell"
         },
         "media": {
@@ -92,6 +93,13 @@
             "lengthPlaceholder": "Automatisch aus Objekten (leer lassen)",
             "lengthHint": "Höhe überschreiben; leer lassen, um sie an die gestapelten Objekte anzupassen."
         },
+        "network": {
+            "title": "Netzwerk",
+            "host": "Adresse des Druckers",
+            "hostPlaceholder": "IP-Adresse oder Hostname, z. B. 192.168.0.50",
+            "directHint": "Der Druckauftrag geht direkt von diesem Browser an den Drucker. Auf einer HTTPS-Seite fragt Chrome oder Edge (ab Version 142) einmal, ob die Seite Geräte in deinem lokalen Netzwerk erreichen darf. Das eingelegte Band kann die App auf diesem Weg nicht auslesen: Der Drucker prüft die Breite selbst, druckt bei anderem Band nicht und zeigt eine Meldung, die am Gerät bestätigt werden muss.",
+            "hint": "Sichtbar, wenn WLAN / LAN ausgewählt ist."
+        },
         "ble": {
             "title": "BLE",
             "servicePlaceholder": "Service-UUID",
@@ -100,6 +108,18 @@
             "filterPlaceholder": "Namenspräfix (optional, z. B. PT-)",
             "hint": "Sichtbar, wenn WebBluetooth ausgewählt ist."
         }
+    },
+    "network": {
+        "check": "Verbindung prüfen",
+        "checking": "Prüfe...",
+        "openWebInterface": "Druckerwebseite öffnen",
+        "reachable": "Unter {{host}} antwortet ein Gerät.",
+        "unreachable": "Unter {{host}} antwortet nichts, oder der Browser blockiert den Zugriff auf das lokale Netzwerk. Prüfe die Adresse, die WLAN-Verbindung und ob der Drucker eingeschaltet ist.",
+        "errorHostInvalid": "„{{host}}“ ist keine gültige Druckeradresse. Gib eine IP-Adresse oder einen Hostnamen ein.",
+        "errorAccessBlocked": "Der Browser verweigert dieser Seite den Zugriff auf Geräte in deinem lokalen Netzwerk. Erlaube ihn in den Website-Einstellungen des Browsers und versuche es erneut.",
+        "errorPrinterUnreachable": "Der Drucker unter {{host}} ist nicht erreichbar, oder der Browser blockiert den Zugriff auf das lokale Netzwerk (auf HTTPS-Seiten ist Chrome oder Edge ab Version 142 nötig).",
+        "errorNotPrintPort": "Unter {{host}} antwortet ein Webserver statt eines Druckers. Es wurde nichts gedruckt.",
+        "errorConnectionLost": "Die Verbindung zum Drucker unter {{host}} wurde vorzeitig beendet. Prüfe, ob das Label gedruckt wurde."
     },
     "orientation": {
         "horizontal": "Horizontal",
@@ -318,6 +338,13 @@
         "renderingSingle": "Label wird gerendert...",
         "renderingMany": "{{count}} Labels werden gerendert...",
         "requestingDevice": "{{backend}}-Gerät wird angefordert...",
+        "networkSending": "Druckauftrag wird an {{host}} gesendet...",
+        "networkHostMissing": "Bitte zuerst die Adresse des Netzwerkdruckers eingeben.",
+        "networkTapeConfirmFirst": "Die App kann über WLAN nicht auslesen, welches Band im Drucker liegt. Dieses Label braucht {{width}}-mm-Band. Ist im Drucker unter {{host}} {{width}}-mm-Band eingelegt?",
+        "networkTapeConfirmChanged": "Der letzte Auftrag an den Drucker unter {{host}} war für {{lastWidth}}-mm-Band. Dieses Label braucht {{width}}-mm-Band. Ist jetzt {{width}}-mm-Band eingelegt?",
+        "networkTapeCanceled": "Druck abgebrochen. Ändere die Breite oder lege das passende Band ein.",
+        "networkSentSingle": "Druckauftrag für {{width}}-mm-Band an {{host}} gesendet. Kommt kein Label, sieh auf das Druckerdisplay: Bei anderer Bandbreite druckt der Drucker nicht und zeigt eine Meldung (z. B. „Bandkassette gewechselt!“), die dort bestätigt werden muss.",
+        "networkSentMany": "Druckauftrag für {{width}}-mm-Band an {{host}} gesendet ({{count}} Labels). Kommt kein Label, sieh auf das Druckerdisplay: Bei anderer Bandbreite druckt der Drucker nicht und zeigt eine Meldung (z. B. „Bandkassette gewechselt!“), die dort bestätigt werden muss.",
         "sentSingle": "Druckauftrag gesendet.",
         "sentMany": "Druckauftrag gesendet ({{count}} Labels).",
         "mediaMismatch": "Medienkonflikt: Im Drucker ist {{loadedMedia}} eingelegt, dieser Auftrag erwartet jedoch {{expectedMedia}}. Bitte {{expectedMedia}} einlegen und erneut versuchen.",

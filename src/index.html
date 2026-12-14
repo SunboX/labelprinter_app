@@ -89,6 +89,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         <select data-mode>
                             <option value="usb" data-i18n="sidebar.printer.backendUsb">WebUSB (USB)</option>
                             <option value="ble" data-i18n="sidebar.printer.backendBle">WebBluetooth (BLE)</option>
+                            <option value="net" data-i18n="sidebar.printer.backendNet">Wi-Fi / LAN</option>
                         </select>
                     </div>
                     <div class="field">
@@ -135,6 +136,33 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         />
                         <p class="muted small" data-i18n="sidebar.media.lengthHint">Override height; keep blank to match your stacked objects.</p>
                     </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title" data-i18n="sidebar.network.title">Network</div>
+                    <div class="network-fields" hidden>
+                        <div class="field">
+                            <label data-i18n="sidebar.network.host">Printer address</label>
+                            <input
+                                data-network-host
+                                inputmode="url"
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                placeholder="IP address or host name, e.g. 192.168.0.50"
+                                data-i18n-placeholder="sidebar.network.hostPlaceholder"
+                            />
+                        </div>
+                        <div class="network-actions">
+                            <button type="button" class="ghost" data-network-check data-i18n="network.check">Check connection</button>
+                            <a class="network-link" data-network-web-link target="_blank" rel="noopener noreferrer" data-i18n="network.openWebInterface" hidden>Open printer web page</a>
+                        </div>
+                        <p class="network-info small" data-network-info aria-live="polite" hidden></p>
+                        <p class="muted small" data-i18n="sidebar.network.directHint">
+                            The print job goes straight from this browser to the printer. On an HTTPS page, Chrome or Edge (version 142 or newer) asks once whether the page may reach devices on your local network. The app cannot read the loaded tape this way: the printer checks the width itself and, with another tape, prints nothing and shows a message that has to be confirmed on the device.
+                        </p>
+                    </div>
+                    <p class="muted small" data-network-hint data-i18n="sidebar.network.hint">Visible when Wi-Fi / LAN is selected.</p>
                 </div>
 
                 <div class="section">

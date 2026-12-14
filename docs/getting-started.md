@@ -16,7 +16,7 @@ This guide walks through the normal editor flow from an empty screen to a printe
 ## 2. Configure Printer And Media
 
 1. In the **Printer** panel, choose:
-   - `Backend` (`WebUSB` or `WebBluetooth`)
+   - `Backend` (`WebUSB`, `WebBluetooth` or `Wi-Fi / LAN`)
    - `Printer model`
    - `Width`, `Resolution`, `Orientation`
 2. Optionally set `Media length (mm)`:
@@ -63,7 +63,7 @@ Data format and validation rules are in:
 ## 6. Print
 
 1. Click **Print**.
-2. Browser permission prompts may appear for USB/Bluetooth device access.
+2. Browser permission prompts may appear for USB/Bluetooth device access. For Wi-Fi / LAN printers the browser asks once whether the page may reach devices on your local network, see [printers-and-connections.md](./printers-and-connections.md).
 3. If parameter rows are loaded:
    - One label is printed per row.
    - A confirmation prompt appears for batches larger than 10 labels unless explicitly bypassed.

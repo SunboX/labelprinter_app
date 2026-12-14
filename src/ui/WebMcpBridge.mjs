@@ -898,6 +898,7 @@ export class WebMcpBridge {
             return []
         }
         return Array.from(selectElement.options)
+            .filter((option) => !option?.disabled)
             .map((option) => String(option?.value || '').trim())
             .filter(Boolean)
     }

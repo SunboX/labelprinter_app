@@ -14,7 +14,7 @@ This repository is the label printer application (editor/UI) and references `lab
 
 - `src/index.html`: app shell + import map
 - `src/main.mjs`: app controller and wiring
-- `src/ui/`: UI modules (`ItemsEditor`, `PreviewRenderer`, `PrintController`)
+- `src/ui/`: UI modules (`ItemsEditor`, `PreviewRenderer`, `PrintController`, `ConnectionSettingsPanel`, `NetworkPrinterPanel`)
 - `src/ui/WebMcpBridge.mjs`: browser WebMCP bridge (`document.modelContext`) that exposes the action, context, validation, print-prep, and label-data import tools
 - `src/*-utils.mjs`: app utility modules
 - `src/i18n/`: locale bundles (`en.json`, `de.json`)

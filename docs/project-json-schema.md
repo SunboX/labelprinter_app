@@ -23,7 +23,7 @@ Project root must be a JSON object with at least an `items` array.
 | `zoom` | `number` | no | Clamped by app zoom limits |
 | `resolution` | `string` | no | Resolution id (for example `LOW`) |
 | `orientation` | `'horizontal' \| 'vertical'` | no | Invalid values fallback to default |
-| `backend` | `'usb' \| 'ble'` | no | Invalid values fallback to default |
+| `backend` | `'usb' \| 'ble' \| 'net'` | no | Invalid values fallback to default. `net` = Wi-Fi / LAN; the printer address is a browser preference and is never part of the project |
 | `printer` | `string` | no | Printer model id (`P700`, `P750W`, `E500`, `E550W`, `H500`) |
 | `ble` | `object` | no | BLE backend settings |
 | `parameters` | `array` | no | Parameter definitions |

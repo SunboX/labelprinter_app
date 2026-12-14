@@ -321,7 +321,7 @@ function buildTools() {
                                         settings: {
                                             type: 'object',
                                             properties: {
-                                                backend: { type: 'string', enum: ['usb', 'ble'] },
+                                                backend: { type: 'string', enum: ['usb', 'ble', 'net'] },
                                                 printer: { type: 'string' },
                                                 media: { type: 'string' },
                                                 resolution: { type: 'string' },

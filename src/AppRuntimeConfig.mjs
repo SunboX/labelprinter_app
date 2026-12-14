@@ -18,6 +18,25 @@ export class AppRuntimeConfig {
     }
 
     /**
+     * Returns the ids of the printer models that have a network interface, in the order of the model list.
+     * @returns {string[]}
+     */
+    static createNetworkPrinterIds() {
+        return Object.entries(AppRuntimeConfig.createPrinterMap())
+            .filter(([, PrinterClass]) => PrinterClass?.hasNetworkInterface === true)
+            .map(([printerId]) => printerId)
+    }
+
+    /**
+     * Returns the model to select for network printing when nothing else is known.
+     * It is the model network printing was verified with on real hardware.
+     * @returns {string}
+     */
+    static getDefaultNetworkPrinterId() {
+        return 'E550W'
+    }
+
+    /**
      * Returns available shape type definitions.
      * @returns {Array<{ id: string, labelKey: string }>}
      */
@@ -56,6 +75,10 @@ export class AppRuntimeConfig {
                 writeCharacteristicUuid: '0000yyyy-0000-1000-8000-00805f9b34fb',
                 notifyCharacteristicUuid: '0000zzzz-0000-1000-8000-00805f9b34fb',
                 namePrefix: 'PT-'
+            },
+            // Selected Wi-Fi/LAN printer. Site-specific, so it is kept out of saved and shared projects.
+            network: {
+                host: ''
             },
             parameters: [],
             parameterDataRows: [],

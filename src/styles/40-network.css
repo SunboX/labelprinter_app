@@ -1,0 +1,43 @@
+/*
+ * SPDX-FileCopyrightText: 2026 André Fiedler
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.network-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.network-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.network-link {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.network-info {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--stroke);
+    background: #1d2027;
+    overflow-wrap: anywhere;
+}
+
+.network-info[data-type='success'] {
+    color: var(--success);
+    border-color: rgba(74, 211, 149, 0.4);
+}
+
+.network-info[data-type='error'] {
+    color: var(--error);
+    border-color: rgba(255, 138, 128, 0.4);
+}

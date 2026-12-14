@@ -41,6 +41,7 @@ The app stores local preferences in browser localStorage:
 - locale selection
 - zoom preference with display fingerprint
 - added Google Fonts links
+- address of the selected network printer
 
 This data is browser/profile-local and can be cleared via browser site data controls.
 
@@ -51,6 +52,28 @@ Printing uses browser device APIs (`WebUSB`, `WebBluetooth`).
 - User permission dialogs are browser-controlled.
 - `autoPrint` can start print flow automatically, but device permission prompts may still require interaction.
 - Use only trusted printer devices and known BLE UUID profiles.
+
+## Network Printing
+
+Wi-Fi / LAN printing happens in the browser alone. No server of the app is involved, and the label data does not leave your local network.
+
+What the page does:
+
+- It sends the print job as an HTTP request to TCP port `9100` of the address you entered.
+- For the connection check it sends one request to the printer's web server (port `80`) at the same address. The page cannot read the answer; it only learns whether something answered.
+- Both requests carry no cookies and no referrer.
+
+How it is restricted:
+
+- The page contacts only the address you typed into **Printer address**. It does not scan the network.
+- On HTTPS pages the browser asks for your permission before the page may reach devices on the local network (Chrome/Edge 142 or newer). You can withdraw it in the site settings of the browser at any time.
+- The address must be a plain IPv4 address or host name; anything else is rejected before a request is made.
+
+Data handling:
+
+- The printer address, the printer model used over the network and the tape width of the last job sent to that address stay in the browser's localStorage. None of this is written into project files or share links.
+- With `autoPrint`, a project link can start a print on the remembered network printer without a further prompt once local network access was granted (as it can on a USB printer that was granted before). Open only project links you trust.
+- **Open printer web page** opens the printer's own web page in a new tab without passing a referrer.
 
 ## AI Assistant Endpoint
 

@@ -17,6 +17,7 @@ import { AppRuntimeConfig } from './AppRuntimeConfig.mjs'
 import { AppRuntimeNoiseGuards } from './AppRuntimeNoiseGuards.mjs'
 import { AiActionBridge } from './ui/AiActionBridge.mjs'
 import { AiAssistantPanel } from './ui/AiAssistantPanel.mjs'
+import { ConnectionSettingsPanel } from './ui/ConnectionSettingsPanel.mjs'
 import { WebMcpBridge } from './ui/WebMcpBridge.mjs'
 import { RasterWorkerClient } from './ui/RasterWorkerClient.mjs'
 import { ParameterDataWorkerClient } from './ui/ParameterDataWorkerClient.mjs'
@@ -77,6 +78,7 @@ class AppController {
         this.printController = printController
         this.setStatus = setStatus
         this.i18n = i18n
+        this.connectionSettings = new ConnectionSettingsPanel(elsRef, stateRef, (key, params) => i18n.t(key, params), setStatus)
         this.urlPrintOptions = { autoPrint: false, skipBatchConfirm: false }
         this.itemsEditor.onChange = this.#handleStateChange.bind(this)
         this.itemsEditor.onSelectionChange = (ids) => {
@@ -106,10 +108,9 @@ class AppController {
         this.urlPrintOptions = ProjectUrlUtils.resolvePrintOptions(urlSearchParams)
         this.#applyLocaleToUi()
         this.#populateSelects()
-        this.#restoreBleState()
         this.els.mode.value = this.state.backend
         this.els.printer.value = this.state.printer
-        this.#toggleBleFields()
+        this.connectionSettings.syncFromState()
         const loadedProjectFromUrl = await this.#loadProjectFromUrlParameter()
         if (!loadedProjectFromUrl) {
             this.#restoreZoomPreference()
@@ -641,7 +642,6 @@ class AppController {
      */
     #syncFormFromState() {
         this.state.backend = this.#ensureSelectValue(this.els.mode, this.state.backend, defaultState.backend)
-        this.#toggleBleFields()
         this.state.printer = this.#ensureSelectValue(this.els.printer, this.state.printer, defaultState.printer)
         this.state.media = this.#ensureSelectValue(this.els.media, this.state.media, defaultState.media)
         this.state.resolution = this.#ensureSelectValue(this.els.resolution, this.state.resolution, defaultState.resolution)
@@ -651,7 +651,7 @@ class AppController {
             defaultState.orientation
         )
         this.els.mediaLength.value = this.state.mediaLengthMm === null ? '' : this.state.mediaLengthMm
-        this.#restoreBleState()
+        this.connectionSettings.syncFromState()
         this.#syncZoomControls()
         this.#syncAlignControls()
     }
@@ -691,22 +691,6 @@ class AppController {
             this.els.mediaLength.value = this.state.mediaLengthMm
         }
         this.els.orientation.value = this.state.orientation
-    }
-    /**
-     * Shows or hides BLE-specific fields based on backend selection.
-     */
-    #toggleBleFields() {
-        const isBle = this.els.mode.value === 'ble'
-        this.els.bleFields.hidden = !isBle
-    }
-    /**
-     * Restores BLE inputs from stored state.
-     */
-    #restoreBleState() {
-        this.els.bleService.value = this.state.ble.serviceUuid
-        this.els.bleWrite.value = this.state.ble.writeCharacteristicUuid
-        this.els.bleNotify.value = this.state.ble.notifyCharacteristicUuid
-        this.els.bleFilter.value = this.state.ble.namePrefix
     }
     /**
      * Sets the shape menu visibility and syncs the trigger state for accessibility.
@@ -887,18 +871,8 @@ class AppController {
             })
         }
         this.els.print.addEventListener('click', () => this.#handlePrintClick())
-        this.els.mode.addEventListener('change', () => {
-            this.state.backend = this.els.mode.value
-            this.#toggleBleFields()
-        })
+        this.connectionSettings.bind()
         EditorMediaControls.bind(this.els, this.state, this.itemsEditor, this.previewRenderer)
-        this.els.printer.addEventListener('change', () => {
-            this.state.printer = this.els.printer.value
-        })
-        this.els.bleService.addEventListener('input', (e) => (this.state.ble.serviceUuid = e.target.value))
-        this.els.bleWrite.addEventListener('input', (e) => (this.state.ble.writeCharacteristicUuid = e.target.value))
-        this.els.bleNotify.addEventListener('input', (e) => (this.state.ble.notifyCharacteristicUuid = e.target.value))
-        this.els.bleFilter.addEventListener('input', (e) => (this.state.ble.namePrefix = e.target.value))
     }
 }
 const i18n = new I18n()

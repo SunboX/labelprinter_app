@@ -65,6 +65,7 @@ The app also stores non-project preferences in browser localStorage:
 - `labelprinter-app.zoom-preference.v1`: stores zoom + display fingerprint (`screen` metrics + `devicePixelRatio`); zoom is restored only when the current display fingerprint matches.
 - `labelprinter-app.google-font-links.v1`: stores added Google Fonts CSS URLs; links are reloaded on startup.
 - `labelprinter_app_locale`: stores the selected UI locale (`en` / `de`).
+- `labelprinter.app.network.printer.v1`: stores the address of the Wi-Fi / LAN printer, the printer model used with it and the tape width of the last job sent to it (for the tape question before printing). Projects only record that the network backend is used, never the address.
 
 When a project is loaded from URL (`project`/`projectUrl`), project values are applied first and local zoom/font restoration is not applied on top.
 

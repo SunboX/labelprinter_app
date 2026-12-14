@@ -128,3 +128,4 @@ Copyright, license, attribution, and source-origin notices must be preserved as 
 - Multi-row print jobs use a print-page worker pool when snapshot constraints are met; unsupported layouts fall back page-by-page to the existing sequential renderer.
 - Spreadsheet parsing and large parameter validation/preview computations use workers when available, with unchanged user-facing error messaging.
 - Device access (WebUSB/WebBluetooth) still requires a user gesture and secure context (`localhost` or HTTPS).
+- Wi-Fi/LAN printers (for example PT-E550W) are printed to straight from the browser, without a server component, so this also works on static/PHP hosting. On HTTPS it needs Chrome or Edge 142 or newer and the user's permission for local network access. See `docs/printers-and-connections.md`.

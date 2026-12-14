@@ -211,7 +211,7 @@ export class WebMcpProjectInspector {
     static #validateSupportedSettings(payload, errors, checks) {
         const backend = String(payload.backend || '').trim()
         const orientation = String(payload.orientation || '').trim()
-        if (backend && !['usb', 'ble'].includes(backend)) {
+        if (backend && !['usb', 'ble', 'net'].includes(backend)) {
             errors.push(`Unsupported backend: ${backend}.`)
         } else if (backend) {
             checks.push('backend-supported:ok')

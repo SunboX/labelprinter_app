@@ -81,6 +81,7 @@
             "backend": "Backend",
             "backendUsb": "WebUSB (USB)",
             "backendBle": "WebBluetooth (BLE)",
+            "backendNet": "Wi-Fi / LAN",
             "model": "Printer model"
         },
         "media": {
@@ -92,6 +93,13 @@
             "lengthPlaceholder": "Auto from items (leave blank)",
             "lengthHint": "Override height; keep blank to match your stacked objects."
         },
+        "network": {
+            "title": "Network",
+            "host": "Printer address",
+            "hostPlaceholder": "IP address or host name, e.g. 192.168.0.50",
+            "directHint": "The print job goes straight from this browser to the printer. On an HTTPS page, Chrome or Edge (version 142 or newer) asks once whether the page may reach devices on your local network. The app cannot read the loaded tape this way: the printer checks the width itself and, with another tape, prints nothing and shows a message that has to be confirmed on the device.",
+            "hint": "Visible when Wi-Fi / LAN is selected."
+        },
         "ble": {
             "title": "BLE",
             "servicePlaceholder": "Service UUID",
@@ -100,6 +108,18 @@
             "filterPlaceholder": "Name prefix (optional, e.g. PT-)",
             "hint": "Visible when WebBluetooth is selected."
         }
+    },
+    "network": {
+        "check": "Check connection",
+        "checking": "Checking...",
+        "openWebInterface": "Open printer web page",
+        "reachable": "A device answers at {{host}}.",
+        "unreachable": "Nothing answers at {{host}}, or the browser blocks access to the local network. Check the address, the Wi-Fi connection and whether the printer is switched on.",
+        "errorHostInvalid": "\"{{host}}\" is not a valid printer address. Enter an IP address or a host name.",
+        "errorAccessBlocked": "The browser denies this page access to devices on your local network. Allow it in the site settings of the browser and try again.",
+        "errorPrinterUnreachable": "The printer at {{host}} cannot be reached, or the browser blocks access to the local network (Chrome or Edge 142 or newer is required on HTTPS pages).",
+        "errorNotPrintPort": "A web server answers at {{host}} instead of a printer. Nothing was printed.",
+        "errorConnectionLost": "The connection to the printer at {{host}} ended early. Check whether the label was printed."
     },
     "orientation": {
         "horizontal": "Horizontal",
@@ -318,6 +338,13 @@
         "renderingSingle": "Rendering label...",
         "renderingMany": "Rendering {{count}} labels...",
         "requestingDevice": "Requesting {{backend}} device...",
+        "networkSending": "Sending the print job to {{host}}...",
+        "networkHostMissing": "Enter the address of the network printer first.",
+        "networkTapeConfirmFirst": "The app cannot read over Wi-Fi which tape is in the printer. This label needs {{width}} mm tape. Is {{width}} mm tape loaded in the printer at {{host}}?",
+        "networkTapeConfirmChanged": "The last job for the printer at {{host}} was for {{lastWidth}} mm tape. This label needs {{width}} mm tape. Is {{width}} mm tape loaded now?",
+        "networkTapeCanceled": "Printing cancelled. Change the width setting or load the matching tape.",
+        "networkSentSingle": "Print job for {{width}} mm tape sent to {{host}}. If no label comes out, look at the printer display: with another tape width loaded the printer does not print and shows a message that has to be confirmed there.",
+        "networkSentMany": "Print job for {{width}} mm tape sent to {{host}} ({{count}} labels). If no label comes out, look at the printer display: with another tape width loaded the printer does not print and shows a message that has to be confirmed there.",
         "sentSingle": "Print job sent.",
         "sentMany": "Print job sent ({{count}} labels).",
         "mediaMismatch": "Loaded media mismatch: printer has {{loadedMedia}}, but this job expects {{expectedMedia}}. Load {{expectedMedia}} and retry.",

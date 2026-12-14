@@ -2,7 +2,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Job, Label, Media, P700, Resolution, WebBluetoothBackend, WebUSBBackend } from 'labelprinterkit-web/src/index.mjs'
+import {
+    Job,
+    Label,
+    Media,
+    P700,
+    Resolution,
+    WebBluetoothBackend,
+    WebNetworkBackend,
+    WebUSBBackend
+} from 'labelprinterkit-web/src/index.mjs'
+import { NetworkPrinterMessageUtils } from '../NetworkPrinterMessageUtils.mjs'
+import { NetworkPrinterPreferences } from '../NetworkPrinterPreferences.mjs'
 
 const WEBUSB_DEVICE_STORAGE_KEY = 'labelprinter.app.webusb.lastDevice.v1'
 const WEBUSB_PRINTER_CLASS_CODE = 7
@@ -22,7 +33,7 @@ export class PrintController {
      * @param {{ buildCanvasFromState: (options?: { parameterValues?: Record<string, string> }) => Promise<object> }} previewRenderer
      * @param {(text: string, type?: string) => void} setStatus
      * @param {(key: string, params?: Record<string, string | number>) => string} translate
-     * @param {{ printPageWorkerPoolClient?: { isAvailable?: () => boolean, canRenderStateSnapshot?: (stateSnapshot: object) => boolean, renderPages?: (options: { stateSnapshot: object, parameterValueMaps: Array<Record<string, string>> }) => Promise<Array<any>> } | null }} [options={}]
+     * @param {{ printPageWorkerPoolClient?: { isAvailable?: () => boolean, canRenderStateSnapshot?: (stateSnapshot: object) => boolean, renderPages?: (options: { stateSnapshot: object, parameterValueMaps: Array<Record<string, string>> }) => Promise<Array<any>> } | null, networkBackendClass?: Function, networkPreferences?: NetworkPrinterPreferences, confirm?: (message: string) => boolean }} [options={}]
      */
     constructor(els, state, printerMap, previewRenderer, setStatus, translate, options = {}) {
         this.els = els
@@ -32,6 +43,10 @@ export class PrintController {
         this.setStatus = setStatus
         this.translate = typeof translate === 'function' ? translate : (key) => key
         this.printPageWorkerPoolClient = options?.printPageWorkerPoolClient || null
+        this.networkBackendClass = options?.networkBackendClass || WebNetworkBackend
+        this.networkPreferences = options?.networkPreferences || new NetworkPrinterPreferences()
+        // Without a dialog (tests, embedded use) the question counts as answered with yes.
+        this.confirm = options?.confirm || ((message) => (typeof globalThis.confirm === 'function' ? globalThis.confirm(message) : true))
     }
 
     /**
@@ -56,20 +71,16 @@ export class PrintController {
             const job = new Job(media || fallbackMedia)
             pages.forEach((page) => job.addPage(page))
 
-            this.setStatus(
-                this.translate('print.requestingDevice', { backend: this.state.backend.toUpperCase() }),
-                'info'
-            )
+            if (!this.#confirmNetworkTape(job)) {
+                this.setStatus(this.translate('print.networkTapeCanceled'), 'info')
+                return
+            }
+            this.setStatus(this.#describeConnectStep(), 'info')
             const backend = await this.#connectBackend()
             const PrinterClass = this.printerMap[this.state.printer] || P700
             const printer = new PrinterClass(backend)
             await printer.print(job)
-            this.setStatus(
-                normalizedValueMaps.length > 1
-                    ? this.translate('print.sentMany', { count: normalizedValueMaps.length })
-                    : this.translate('print.sentSingle'),
-                'success'
-            )
+            this.setStatus(this.#describeSentStep(normalizedValueMaps.length, job), 'success')
         } catch (err) {
             console.error(err)
             this.setStatus(this.#formatPrintError(err) || err?.message || this.translate('print.failed'), 'error')
@@ -87,7 +98,79 @@ export class PrintController {
         if (error?.code === 'MEDIA_MISMATCH') {
             return this.#formatMediaMismatchError(error?.details)
         }
+        if (NetworkPrinterMessageUtils.isNetworkError(error)) {
+            return NetworkPrinterMessageUtils.describeError(error, this.translate, this.#resolveNetworkHost())
+        }
         return null
+    }
+
+    /**
+     * Describes the step that follows rendering: device chooser, or sending over the network.
+     * @returns {string}
+     */
+    #describeConnectStep() {
+        if (this.state.backend === 'net') {
+            return this.translate('print.networkSending', { host: this.#resolveNetworkHost() })
+        }
+        return this.translate('print.requestingDevice', { backend: this.state.backend.toUpperCase() })
+    }
+
+    /**
+     * Returns the address of the selected network printer.
+     * @returns {string}
+     */
+    #resolveNetworkHost() {
+        return String(this.state.network?.host || '').trim()
+    }
+
+    /**
+     * Formats the tape width of a job for messages; the narrowest tape is 3.5 mm but reported as 4.
+     * @param {{ id?: string, width?: number } | null | undefined} media
+     * @returns {string}
+     */
+    #formatTapeWidth(media) {
+        return media?.id === 'W3_5' ? '3.5' : String(Number(media?.width) || 0)
+    }
+
+    /**
+     * Checks the tape width before a network print, as far as a browser can.
+     *
+     * Over the network the loaded tape cannot be read. What the app knows is the width of the last
+     * job it sent to this printer: when the new job needs another width, or nothing is known yet,
+     * the user is asked whether that tape is loaded. The printer refuses a wrong tape itself, but
+     * then holds an error that has to be confirmed on the device.
+     * @param {{ media?: { id?: string, width?: number } }} job
+     * @returns {boolean} false when the user cancelled the print
+     */
+    #confirmNetworkTape(job) {
+        const host = this.#resolveNetworkHost()
+        const width = Number(job?.media?.width)
+        if (this.state.backend !== 'net' || !host || !Number.isFinite(width) || width <= 0) {
+            return true
+        }
+        const remembered = this.networkPreferences.read()
+        const lastWidth = remembered.host === host ? remembered.tapeWidth : 0
+        if (lastWidth === width) {
+            return true
+        }
+        const params = { host, width: this.#formatTapeWidth(job.media), lastWidth: lastWidth === 4 ? '3.5' : String(lastWidth) }
+        return Boolean(this.confirm(this.translate(lastWidth ? 'print.networkTapeConfirmChanged' : 'print.networkTapeConfirmFirst', params)))
+    }
+
+    /**
+     * Describes a job that was handed over, and remembers its tape width for the next network print.
+     * @param {number} labelCount
+     * @param {{ media?: { id?: string, width?: number } }} job
+     * @returns {string}
+     */
+    #describeSentStep(labelCount, job) {
+        if (this.state.backend !== 'net') {
+            return labelCount > 1 ? this.translate('print.sentMany', { count: labelCount }) : this.translate('print.sentSingle')
+        }
+        const host = this.#resolveNetworkHost()
+        this.networkPreferences.setTapeWidth(host, Number(job?.media?.width))
+        const params = { host, width: this.#formatTapeWidth(job?.media), count: labelCount }
+        return this.translate(labelCount > 1 ? 'print.networkSentMany' : 'print.networkSentSingle', params)
     }
 
     /**
@@ -292,7 +375,26 @@ export class PrintController {
                 filters: this.state.ble.namePrefix ? [{ namePrefix: this.state.ble.namePrefix }] : undefined
             })
         }
+        if (mode === 'net') {
+            return this.#connectNetworkBackend()
+        }
         throw new Error(this.translate('print.unknownBackend'))
+    }
+
+    /**
+     * Creates the backend that sends the job straight from the browser to the printer's network port.
+     * @returns {object}
+     */
+    #connectNetworkBackend() {
+        const host = this.#resolveNetworkHost()
+        if (!host) {
+            throw new Error(this.translate('print.networkHostMissing'))
+        }
+        return new this.networkBackendClass({
+            host,
+            // The printer never confirms a job, so a failure can still surface after "sent" was shown.
+            onDeliveryError: (error) => this.setStatus(NetworkPrinterMessageUtils.describeError(error, this.translate, host), 'error')
+        })
     }
 
     /**

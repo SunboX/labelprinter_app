@@ -100,6 +100,28 @@ Checks:
 - Ensure printer is in pairing/advertising mode.
 - Verify browser supports WebBluetooth in secure context (`https` or `localhost`).
 
+## Network Printer Not Reachable Or Not Printing
+
+Symptoms:
+
+- The Network section says that nothing answers at the address.
+- The status says that the browser denies access to the local network.
+- The status says "Print job sent", but no label comes out.
+
+Checks:
+
+- Ensure backend is set to `Wi-Fi / LAN` and the address in **Printer address** is the printer's current IP address (routers may hand out a new one).
+- Click **Open printer web page**. If the printer's page does not open in a new tab either, the computer cannot reach the printer: check that both are in the same network and that the printer is switched on (battery-powered models switch off after some idle time). Guest Wi-Fi and client isolation block the connection.
+- On the hosted HTTPS app use Chrome or Edge 142 or newer. Firefox and Safari block requests from an HTTPS page to a device on the local network.
+- If the browser asked for access to the local network and you declined, allow it again: click the icon left of the address bar, open the site settings and set the local network permission to **Allow**.
+- "Print job sent" only means that the printer took the job. The app gets no feedback from the printer on this connection. Look at the printer display for a wrong tape width, an empty cassette or an open cover, and compare the loaded tape with the **Width** setting.
+- The printer shows "Bandkassette gewechselt!" (or the matching message in its display language) when the job was made for another tape width than the loaded one. Nothing is printed. Confirm the message on the printer, then change **Width** or load the matching tape. A job you sent while the message was shown is printed after the confirmation.
+- The **Printer model** list is shorter than usual: with `Wi-Fi / LAN` only models with a network interface are offered.
+- A second print waits until the first one has finished, because the printer serves one connection at a time.
+- If another program on the network (for example a printer driver or a second browser tab) holds the printer's connection, the job waits until that connection is closed.
+
+See [printers-and-connections.md](./printers-and-connections.md) for the setup and the limits of this connection method.
+
 ## USB Printer Not Listed
 
 Symptoms:
