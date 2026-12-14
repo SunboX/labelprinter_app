@@ -133,6 +133,8 @@ What the Network section offers:
 Limits of this connection method:
 
 - **No feedback from the printer.** The app cannot read the loaded tape, the printer state or errors. A wrong tape width, an empty cassette or an open cover shows on the printer only. See *Tape check* above for what the app does instead.
+  - The printer does publish this information: over SNMP, on its built-in web page and over WSD. A web page can reach none of them. SNMP uses UDP, which pages cannot send; the printer's web server sends no CORS headers, so its answers stay unreadable for a page; and the print port never answers at all. The details are in the toolkit's [network interface reference](https://github.com/SunboX/labelprinterkit/blob/main/docs/network-interface.md).
+  - Programs outside the browser can read it: the toolkit's Node.js part (`labelprinterkit/node`) returns state, loaded tape, counters and network details.
 - **No printer search, no model detection.** Finding printers and reading their model, serial number or firmware version needs SNMP, which a web page cannot use; the printer's own web page shows these details but does not let other pages read them. The address has to be entered once.
 - **"Print job sent" means handed over, not printed.** The printer never answers, so the app treats a connection that the printer has taken as success.
 - **One job at a time.** The printer serves a single connection. The app keeps the connection for the time the label needs to print and then closes it; a second print started in the meantime waits for that.

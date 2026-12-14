@@ -1,6 +1,6 @@
 {
     "name": "labelprinter-app",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "description": "Browser label printer application built on top of labelprinterkit",
     "license": "AGPL-3.0-or-later",
     "type": "module",
@@ -17,7 +17,7 @@
         "dotenv": "^16.4.7",
         "interactjs": "^1.10.27",
         "jsbarcode": "^3.12.1",
-        "labelprinterkit-web": "git+ssh://git@github.com/SunboX/labelprinterkit.git#4cd5f75c5f27fbd02dffd08e99deb682579e7452",
+        "labelprinterkit-web": "git+ssh://git@github.com/SunboX/labelprinterkit.git#5f8ff3b1491c42f6deb7302c4a1b358fbf0b7f36",
         "qrcode": "^1.5.1",
         "xlsx": "^0.18.5"
     }
