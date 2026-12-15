@@ -185,6 +185,7 @@ async function renderPrintPage(payload) {
                 type: 'qr',
                 span: qrSize,
                 qrSize,
+                qrScale: state.qrScale,
                 qrCanvas
             })
         }
@@ -242,6 +243,7 @@ async function renderPrintPage(payload) {
  * @returns {{
  *  media: object,
  *  resolution: object,
+ *  qrScale: number[],
  *  orientation: 'horizontal' | 'vertical',
  *  mediaLengthMm: number | null,
  *  items: Array<Record<string, any>>,
@@ -260,6 +262,7 @@ function normalizeStateSnapshot(stateSnapshot) {
     return {
         media,
         resolution,
+        qrScale: safeState.qrScale || [1, 1],
         orientation,
         mediaLengthMm: Number.isFinite(mediaLengthMm) && mediaLengthMm > 0 ? mediaLengthMm : null,
         items: Array.isArray(safeState.items) ? safeState.items : [],
@@ -503,7 +506,14 @@ function renderQrFlowBlock({ ctx, canvas, block, flowCursor, feedPadStart, isHor
     const drawY = isHorizontal
         ? Math.max(0, (canvas.height - drawSize) / 2 + Number(item.yOffset || 0))
         : flowCursor + Math.max(0, (Math.max(1, Number(block.span || drawSize)) - drawSize) / 2 + Number(item.yOffset || 0))
-    ctx.drawImage(block.qrCanvas, drawX, drawY, drawSize, drawSize)
+    // The main thread has already calculated the model-specific pixel aspect ratio.
+    const [scaleX, scaleY] = block.qrScale
+    const width = drawSize * scaleX
+    const height = drawSize * scaleY
+    ctx.save()
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(block.qrCanvas, drawX + (drawSize - width) / 2, drawY + (drawSize - height) / 2, width, height)
+    ctx.restore()
 }
 
 /**

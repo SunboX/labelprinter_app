@@ -5,7 +5,8 @@
 import { PreviewLayoutUtils } from '../PreviewLayoutUtils.mjs'
 import { ZoomUtils } from '../ZoomUtils.mjs'
 import { InteractionUtils } from '../InteractionUtils.mjs'
-import { Media } from 'labelprinterkit-web/src/index.mjs'
+import { PrinterCatalog } from '../PrinterCatalog.mjs'
+import { Media } from '../PrinterMedia.mjs'
 import { PreviewRendererCanvasBuild } from './PreviewRendererCanvasBuild.mjs'
 import { PreviewGroupResizeSupport } from './PreviewGroupResizeSupport.mjs'
 import { AlignmentUtils } from '../AlignmentUtils.mjs'
@@ -26,8 +27,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
         this._previewBusy = true
         this._previewQueued = false
         try {
-            const { preview, width, height, res, printWidth, marginStart, marginEnd, isHorizontal, layoutItems } =
-                await this.buildCanvasFromState()
+            const { preview, width, height, isHorizontal, layoutItems } = await this.buildCanvasFromState()
             const ctx = this.els.preview.getContext('2d')
             this.els.preview.width = width
             this.els.preview.height = height
@@ -37,15 +37,17 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
                 interaction: this._interaction?.type || null,
                 activeItemId: this._activeItemId
             })
-            const dotsPerMmX = (res?.dots?.[0] || 180) / 25.4
-            const dotsPerMmY = (res?.dots?.[1] || res?.dots?.[0] || 180) / 25.4
-            const mediaInfo = Media[this.state.media]
+            const [dpiX, dpiY] = PrinterCatalog.getCanvasDpi(this.state)
+            const dotsPerMmX = dpiX / 25.4
+            const dotsPerMmY = dpiY / 25.4
+            const mediaInfo = Media[this.state.media] || Media.W24
+            const widthMm = mediaInfo.id === 'W3_5' ? 3.5 : mediaInfo.width
             const { labelMmWidth, labelMmHeight } = PreviewLayoutUtils.computeLabelMmDimensions(
                 width,
                 height,
                 dotsPerMmX,
                 dotsPerMmY,
-                mediaInfo?.width ?? null,
+                dpiX === dpiY ? widthMm : null,
                 isHorizontal
             )
             const labelTagGap = 6
@@ -53,7 +55,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
             let labelTagRectWidth = 0
             let labelTagRectHeight = 0
             if (this.els.labelWidth) {
-                this.els.labelWidth.textContent = mediaInfo?.width ? `${mediaInfo.width}mm` : ''
+                this.els.labelWidth.textContent = `${widthMm.toLocaleString(document.documentElement?.lang || undefined)}mm`
                 this.els.labelWidth.style.left = '0px'
                 this.els.labelWidth.style.top = '0px'
                 const tagRect = this.els.labelWidth.getBoundingClientRect()
@@ -66,10 +68,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
                 const wrapStyles = window.getComputedStyle(this.els.canvasWrap)
                 const paddingLeft = Number.parseFloat(wrapStyles.paddingLeft) || 0
                 const paddingRight = Number.parseFloat(wrapStyles.paddingRight) || 0
-                maxPreviewWidthPx = Math.max(
-                    0,
-                    this.els.canvasWrap.clientWidth - paddingLeft - paddingRight - tapeOffset
-                )
+                maxPreviewWidthPx = Math.max(0, this.els.canvasWrap.clientWidth - paddingLeft - paddingRight - tapeOffset)
             }
             const { displayWidthMm, displayHeightMm, pxPerMm } = PreviewLayoutUtils.computePreviewMetrics(
                 labelMmWidth,
@@ -151,11 +150,17 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
                 this.state.orientation === 'horizontal'
                     ? this.translate('preview.orientationHorizontal')
                     : this.translate('preview.orientationVertical')
-            const printableLabel = this.translate('formats.printable', { printWidth })
+            const {
+                printArea: printWidth,
+                lmargin: marginStart,
+                rmargin: marginEnd
+            } = PrinterCatalog.getGeometry(this.state.printer, mediaInfo, this.state.resolution)
+            const compatible = PrinterCatalog.supportsMedia(this.state.printer, mediaInfo.id)
+            const printableLabel = compatible
+                ? this.translate('formats.printable', { printWidth })
+                : this.translate('print.incompatibleSettings', { printer: this.state.printer })
             const marginLabel =
-                marginStart || marginEnd
-                    ? this.translate('formats.margins', { start: marginStart, end: marginEnd })
-                    : ''
+                compatible && (marginStart || marginEnd) ? this.translate('formats.margins', { start: marginStart, end: marginEnd }) : ''
             this.els.dimensions.textContent = this.translate('formats.dimensions', {
                 media: this.state.media,
                 printableLabel,
@@ -179,7 +184,6 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
                 this.els.labelWidth.style.top = `${labelTop}px`
             }
             this._rulerContext = {
-                res,
                 dotsPerMmX,
                 dotsPerMmY,
                 displayWidthMm,
@@ -232,7 +236,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
      */
     _syncRulersFromViewport(wrapRect, plateRect) {
         if (!wrapRect || !plateRect || !this._rulerContext) return
-        const { res, dotsPerMmX, dotsPerMmY, displayWidthMm, displayHeightMm, labelMmWidth, labelMmHeight } = this._rulerContext
+        const { dotsPerMmX, dotsPerMmY, displayWidthMm, displayHeightMm, labelMmWidth, labelMmHeight } = this._rulerContext
         const scrollLeft = Number(this.els.canvasWrap?.scrollLeft || 0)
         const scrollTop = Number(this.els.canvasWrap?.scrollTop || 0)
         const rulerOffsetX = Math.max(0, plateRect.left - wrapRect.left + scrollLeft)
@@ -244,7 +248,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
             this._drawRulerAxis(
                 this.els.rulerX,
                 rulerSpanDots,
-                res?.dots?.[0] || res?.dots?.[1] || 180,
+                dotsPerMmX * 25.4,
                 'x',
                 false,
                 rulerOffsetX,
@@ -258,7 +262,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
             this._drawRulerAxis(
                 this.els.rulerY,
                 rulerSpanDotsY,
-                res?.dots?.[1] || res?.dots?.[0] || 180,
+                dotsPerMmY * 25.4,
                 'y',
                 false,
                 rulerOffsetY,

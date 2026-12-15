@@ -2,7 +2,7 @@ import { AiRebuildPostProcessUtils } from './AiRebuildPostProcessUtils.mjs'
 import { AiRebuildPlacementHeuristics } from './AiRebuildPlacementHeuristics.mjs'
 import { AiBarcodePhotoFidelityUtils } from './AiBarcodePhotoFidelityUtils.mjs'
 import { AiQrFormPhotoFidelityUtils } from './AiQrFormPhotoFidelityUtils.mjs'
-import { Media } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../PrinterMedia.mjs'
 /**
  * Universal, structure-driven rebuild normalizer for assistant redraw flows.
  */

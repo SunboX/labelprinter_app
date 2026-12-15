@@ -33,6 +33,7 @@ jobs:
               - 'package-lock.json'
             src:
               - 'src/**'
+              - 'tools/OfflineAssets.mjs'
             api:
               - 'api/**'
             docs:
@@ -43,20 +44,18 @@ jobs:
       # Dependencies go first: new app code may need new exports of a dependency,
       # while an updated dependency still works with the app code that is online.
       - uses: actions/setup-node@v4
-        if: steps.changes.outputs.deps == 'true'
+        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
         with:
           node-version: 20
           cache: npm
           
-      # - name: Install & build
-      #   run: |
-      #     npm ci
-      #     npm run build
-
-      # Prefer npm ci for CI + reproducible installs
       - name: Install production dependencies
-        if: steps.changes.outputs.deps == 'true'
+        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
         run: npm ci --omit=dev
+
+      - name: Generate offline asset list and integrity hashes
+        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
+        run: npm run build:offline
 
       - name: Deploy node_modules
         if: steps.changes.outputs.deps == 'true'

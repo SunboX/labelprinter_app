@@ -3,6 +3,13 @@
         "title": "Labelprinter App",
         "languageLabel": "Language"
     },
+    "offline": {
+        "preparing": "Preparing offline access…",
+        "ready": "Available offline",
+        "unavailable": "Online only",
+        "retry": "Save your label and reload the page with internet access. This browser must allow site storage.",
+        "hint": "You can edit labels and print locally without internet access. AI and external content need an internet connection."
+    },
     "locale": {
         "en": "English",
         "de": "Deutsch"
@@ -37,7 +44,7 @@
         "unhandledFunctionCall": "The AI requested an unsupported action payload. Please retry with a simpler instruction.",
         "incompleteMaxTokens": "The AI response was cut off before completion. Please retry, simplify the request, or use a lighter model.",
         "requestFailed": "Assistant request failed: {{message}}.",
-        "errorNetwork": "Cannot reach the assistant backend. Check if the app server is running and try again.",
+        "errorNetwork": "Cannot reach Label AI. Check your internet connection. You can still edit labels and print to a local printer.",
         "errorRateLimit": "The AI service is temporarily rate-limited. Please wait a moment and try again.",
         "errorQuota": "AI API quota exceeded or credits are missing. Please check your API billing/limits.",
         "errorAuth": "AI API authentication failed. Please check your server API key configuration.",
@@ -79,8 +86,11 @@
         "printer": {
             "title": "Printer",
             "backend": "Backend",
+            "experimental": "{{model}} (experimental)",
             "backendUsb": "WebUSB (USB)",
             "backendBle": "WebBluetooth (BLE)",
+            "backendSerial": "Bluetooth Classic (SPP)",
+            "serialHint": "Pair the printer in your computer's Bluetooth settings first. Use a desktop browser that supports Web Serial over Bluetooth (RFCOMM).",
             "backendNet": "Wi-Fi / LAN",
             "model": "Printer model"
         },
@@ -90,8 +100,8 @@
             "resolution": "Resolution",
             "orientation": "Orientation",
             "length": "Media length (mm)",
-            "lengthPlaceholder": "Auto from items (leave blank)",
-            "lengthHint": "Override height; keep blank to match your stacked objects."
+            "lengthPlaceholder": "Automatic",
+            "lengthHint": "Leave blank to fit the length to the content."
         },
         "network": {
             "title": "Network",
@@ -209,8 +219,8 @@
         "warningTriangle": "Warning sign"
     },
     "formats": {
-        "mediaOption": "{{id}} ({{width}}mm, area {{printArea}} dots)",
-        "resolutionOption": "{{id}} ({{x}}x{{y}} dpi)",
+        "mediaOption": "{{id}} ({{width}} mm)",
+        "resolutionOption": "{{id}} ({{x}} × {{y}} dpi)",
         "dimensions": "{{media}} • {{printableLabel}} {{marginLabel}} • {{orientationLabel}}",
         "printable": "{{printWidth}} dot printable",
         "margins": "• margins {{start}}/{{end}} dots"
@@ -335,6 +345,14 @@
         "unknownError": "Unknown error"
     },
     "print": {
+        "usbModelMismatch": "The selected USB device does not match the printer model. Check your selection.",
+        "printerStatusTimeout": "The printer did not respond in time. Check the printer and its connection.",
+        "printerNotReady": "The printer is not ready. Check that it is turned on and the previous job has finished.",
+        "highRequiresLaminatedTape": "This model requires laminated tape for high resolution.",
+        "incompatibleSettings": "Choose a tape width and resolution supported by the PT-{{printer}}.",
+        "serialUnavailable": "Web Serial is unavailable. Use a desktop browser that supports Web Serial over Bluetooth (RFCOMM).",
+        "serialTimeout": "The printer did not respond in time. Check that it is on and connected over Bluetooth.",
+        "serialDisconnected": "The Bluetooth connection was lost. Reconnect the printer.",
         "renderingSingle": "Rendering label...",
         "renderingMany": "Rendering {{count}} labels...",
         "requestingDevice": "Requesting {{backend}} device...",

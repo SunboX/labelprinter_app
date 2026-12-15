@@ -5,7 +5,7 @@
 import { ImageDimensionUtils } from '../ImageDimensionUtils.mjs'
 import { InteractionUtils } from '../InteractionUtils.mjs'
 import { QrSizeUtils } from '../QrSizeUtils.mjs'
-import { Media } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../PrinterMedia.mjs'
 import { ItemsEditorImageSupport } from './ItemsEditorImageSupport.mjs'
 import { PreviewRendererRender } from './PreviewRendererRender.mjs'
 import { ManualLayoutUtils } from './ManualLayoutUtils.mjs'

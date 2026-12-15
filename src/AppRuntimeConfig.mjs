@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { P700, P750W, E500, E550W, H500 } from 'labelprinterkit-web/src/index.mjs'
+import { PrinterCatalog } from './PrinterCatalog.mjs'
 import { MediaWidthCompatiblePrinterFactory } from './MediaWidthCompatiblePrinterFactory.mjs'
 
 /**
@@ -14,7 +14,8 @@ export class AppRuntimeConfig {
      * @returns {Record<string, any>}
      */
     static createPrinterMap() {
-        return MediaWidthCompatiblePrinterFactory.createPrinterMap({ P700, P750W, E500, E550W, H500 })
+        const drivers = Object.fromEntries(PrinterCatalog.models.map(({ id, driver }) => [id, driver]))
+        return MediaWidthCompatiblePrinterFactory.createPrinterMap(drivers)
     }
 
     /**

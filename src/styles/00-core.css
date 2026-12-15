@@ -95,7 +95,30 @@ body {
 
 .brand-text {
     display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.offline-status {
+    display: flex;
     align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.offline-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.offline-status[data-state='ready']::before {
+    background: var(--success);
 }
 
 .brand-name {

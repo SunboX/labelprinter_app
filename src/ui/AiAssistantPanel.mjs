@@ -603,7 +603,7 @@ export class AiAssistantPanel {
     /**
      * Builds action runtime hints used to execute assistant tool calls safely.
      * @param {{ userText: string, hasUserAttachments: boolean }} options
-     * @returns {{ forceRebuild: boolean, allowCreateIfMissing: boolean, preferredMedia: 'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | '' }}
+     * @returns {{ forceRebuild: boolean, allowCreateIfMissing: boolean, preferredMedia: 'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | 'W36' | '' }}
      */
     #buildActionRunContext(options) {
         const userText = String(options?.userText || '')
@@ -636,7 +636,7 @@ export class AiAssistantPanel {
     /**
      * Extracts an explicit media width intent from user text (e.g. "24mm" or "W24").
      * @param {string} userText
-     * @returns {'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | ''}
+     * @returns {'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | 'W36' | ''}
      */
     #resolvePreferredMediaFromText(userText) {
         return MediaIntentUtils.resolvePreferredMedia(String(userText || ''))

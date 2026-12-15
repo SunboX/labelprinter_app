@@ -6,6 +6,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Troubleshooting
 
+## Offline Access Is Missing
+
+Save any work, reconnect to the internet and open the same HTTPS address in the same browser profile. Wait for **Available offline**. If the header still says **Online only**, check that site storage and service workers are allowed and there is space on the device. Private windows may discard their storage when closed.
+
+If the editor opens but the printer cannot be reached, check that the computer stayed connected to the printer's Wi-Fi even without internet access. Check the address on that network and the browser's local network permission.
+
 ## Assistant Request Fails
 
 Symptoms:
@@ -85,6 +91,18 @@ Checks:
 - No merged/title rows above header row.
 - One label row per spreadsheet row.
 
+## Model, Width Or Resolution Unavailable
+
+Choose the connection first. The list shows only models available on that backend. Check the [model and tape tables](./printers-and-connections.md#supported-printer-models). When a saved width or resolution is incompatible, the app keeps the value and blocks printing. Select an enabled width and resolution or switch back to a suitable printer.
+
+For a high-resolution tape warning, insert a laminated cassette or choose **LOW**. On a manual-cut printer check whether the device is waiting for you to cut the tape before the next page. If a status request times out, check the device for a label or error before retrying to avoid duplicate jobs.
+
+## Bluetooth Classic Printer Missing Or Disconnected
+
+1. Confirm the printer is powered on and paired in the computer's Bluetooth settings. Close any application holding its serial connection.
+2. Use a desktop browser with [Web Serial over Bluetooth](https://developer.chrome.com/blog/serial-over-bluetooth/) on HTTPS or localhost.
+3. Select **Bluetooth Classic (SPP)** and the correct model. Click **Print** to choose its port. The PT-P300BT uses this connection. The BLE UUID fields belong to a separate transport.
+
 ## BLE Printer Not Found Or Write Fails
 
 Symptoms:
@@ -95,7 +113,7 @@ Symptoms:
 Checks:
 
 - Ensure backend is set to `WebBluetooth (BLE)`.
-- Verify Service UUID and Write Characteristic UUID.
+- Verify the transparent BLE adapter’s service, write and notification UUIDs. The printer must be able to return a status reply.
 - Try clearing Name prefix filter.
 - Ensure printer is in pairing/advertising mode.
 - Verify browser supports WebBluetooth in secure context (`https` or `localhost`).
@@ -111,11 +129,11 @@ Symptoms:
 Checks:
 
 - Ensure backend is set to `Wi-Fi / LAN` and the address in **Printer address** is the printer's current IP address (routers may hand out a new one).
-- Click **Open printer web page**. If the printer's page does not open in a new tab either, the computer cannot reach the printer: check that both are in the same network and that the printer is switched on (battery-powered models switch off after some idle time). Guest Wi-Fi and client isolation block the connection.
+- If the printer has a web interface, click **Open printer web page**. Check that the printer is on and connected to the same network as the computer. Guest Wi-Fi and client isolation may block the connection. The web interface and raw print port can be available independently.
 - On the hosted HTTPS app use Chrome or Edge 142 or newer. Firefox and Safari block requests from an HTTPS page to a device on the local network.
 - If the browser asked for access to the local network and you declined, allow it again: click the icon left of the address bar, open the site settings and set the local network permission to **Allow**.
 - "Print job sent" only means that the printer took the job. The app gets no feedback from the printer on this connection. Look at the printer display for a wrong tape width, an empty cassette or an open cover, and compare the loaded tape with the **Width** setting.
-- The printer shows "Bandkassette gewechselt!" (or the matching message in its display language) when the job was made for another tape width than the loaded one. Nothing is printed. Confirm the message on the printer, then change **Width** or load the matching tape. A job you sent while the message was shown is printed after the confirmation.
+- The tested PT-E550W shows "Bandkassette gewechselt!" (or the matching message in its display language) when the job was made for another tape width than the loaded one. Nothing is printed. Confirm the message on the printer, then change **Width** or load the matching tape. A job you sent while the message was shown is printed after the confirmation.
 - The **Printer model** list is shorter than usual: with `Wi-Fi / LAN` only models with a network interface are offered.
 - A second print waits until the first one has finished, because the printer serves one connection at a time.
 - If another program on the network (for example a printer driver or a second browser tab) holds the printer's connection, the job waits until that connection is closed.
@@ -131,9 +149,8 @@ Symptoms:
 
 Checks:
 
-- reload the page once with a hard reload (`Ctrl+Shift+R`, macOS `Cmd+Shift+R`)
-- production tells browsers to revalidate HTML, script, style, JSON and Markdown files on every load (`Cache-Control: no-cache` in `src/.htaccess`); a browser that cached files before version 1.2.1 may keep them for up to about two days
-- on other hosting, configure the same header; without it browsers guess a cache lifetime and can mix old and new files after a deployment
+- Save open labels first. Visit the site with internet access to let the browser prepare any updates. Close all editor tabs and installed app windows, then reopen the site and check the footer version.
+- On self-hosted sites, regenerate `offline-assets.js` with `npm run build:offline` using the exact files being deployed. Check that the host serves these files unchanged and uses the revalidation headers from `src/.htaccess`.
 
 ## USB Printer Not Listed
 
@@ -144,7 +161,8 @@ Symptoms:
 Checks:
 
 - Ensure backend is set to `WebUSB (USB)`.
-- Check cable/device mode.
+- Check the USB data cable and device mode. Use the E switch position on PT-1230PC and PT-2430PC. Turn off Editor Lite on printers that expose a storage device instead of a printer.
+- If the USB name and selected model disagree, choose the correct model and device. Check the model label on the printer for kit or regional names.
 - Reconnect device and retry.
 - Verify browser supports WebUSB in secure context.
 - The chooser appears again when no previous USB permission exists for this origin, permission was cleared, or multiple granted devices are available without a unique remembered match.

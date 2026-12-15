@@ -6,6 +6,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Tests
 
+## Offline Website
+
+- `tests/offline-assets.test.mjs`, `tests/offline-support.test.mjs` and `tests/offline-worker.test.mjs` cover install metadata, runtime files, status changes, network exclusions and incomplete updates.
+- Run `npm start` and visit `http://localhost:3000/src/` until **Available offline** appears. Close the tab and stop the server. Reopen the same URL with `?lang=de` in that profile. Check **Offline verfügbar**, add a QR code and an icon, import a local CSV and reopen a saved project.
+- For a direct Wi-Fi test, keep the local network enabled. Select the PT-E550W, enter the address on the printer's network, verify tape width and check for one label after one print. Browser-wide offline emulation also disconnects local printers.
+
 ## Shape menu overlay
 - Unit: `tests/shape-menu-utils.test.mjs` validates the outside-click detection helper.
 - Unit: `tests/hidden-attribute.test.mjs` verifies the `[hidden]` CSS rule hides overlays like the shape menu.
@@ -155,6 +161,15 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - Manual: after adding a Google font, reload the browser tab.
 - Expected: the previously added Google font remains available in the font dropdown.
 
+## Printer profiles and Bluetooth Classic
+
+`tests/printer-catalog.test.mjs` records raster commands and checks page headers, line sizes, physical geometry, feed resolution and cutter settings. `tests/printer-status.test.mjs` covers device replies and tape errors. `tests/bluetooth-serial-backend.test.mjs` uses simulated serial streams. `tests/preview-qr-square-rendering.test.mjs` checks QR geometry. These checks do not establish hardware or firmware compatibility.
+
+1. Choose **WebUSB (USB)**, select PT-P900W and set `W36`. Save and reopen the project. Verify that the profile and tape width survive the round trip.
+2. Switch to PT-E310BT. Verify that `W36` remains visible, the app shows a warning and **Print** stops before device selection. Choose `W18` and `LOW` to clear the warning.
+3. Switch to **Bluetooth Classic (SPP)**. Check the ten [SPP profiles](../docs/printers-and-connections.md#modelbackend-support-matrix) and verify that the BLE fields are hidden. Select PT-P300BT and `W12`, click **Print** and cancel the chooser. Verify that the print button is enabled again.
+4. With a matching paired printer, print one short label, check the margins and scan the QR code. Check manual cutting where applicable. Record the model, firmware, connection, tape and result separately from automated test results.
+
 ## Wi-Fi / LAN printing
 - Unit: `tests/network-printer-panel.test.mjs` covers the Network section: address input and validation, remembered address and model, connection check, blocked browser permission, and the link to the printer web page.
 - Unit: `tests/network-printer-preferences.test.mjs` covers what the browser remembers about the network printer: address, model, tape width of the last job, and that the width is forgotten with the address.
@@ -163,5 +178,5 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - Unit: `tests/connection-settings-panel.test.mjs` verifies backend switching, BLE fields, the model list restricted to network models, the automatic model choice, and that the printer address stays out of saved projects.
 - Unit: `tests/network-printing-wiring.test.mjs` verifies page elements, assistant/WebMCP backend lists, matching texts in both languages, stylesheet import, and that no server route is involved.
 - Manual: open the app, set Backend to `Wi-Fi / LAN`, enter the printer address, and print a label. On the hosted HTTPS app use Chrome or Edge 142 or newer and allow local network access when asked.
-- Expected: **Printer model** lists only `P750W` and `E550W`; the Network section reports that a device answers; before the first print the app asks whether the matching tape is loaded; the status names the tape width a few seconds after Print; the label is printed; a second print started right away prints after the first one.
-- Manual (tape check): select a width that is not loaded and print. Expected: the app asks about the tape; after a yes the printer prints nothing and shows a message that has to be confirmed on the device.
+- Verify that **Printer model** lists the eight network profiles and defaults to PT-E550W when no compatible selection or preference exists. Check the address response, first-job tape prompt and width in the status message. Confirm actual output at the device and check that a second job waits for the first.
+- On the previously tested PT-E550W (firmware 1.32), a mismatched width triggered a prompt on the printer. Verify the app’s tape prompt when changing widths. The browser receives no confirmation of output.

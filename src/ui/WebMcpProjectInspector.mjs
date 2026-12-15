@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { PrinterCatalog } from '../PrinterCatalog.mjs'
+
 /**
  * Builds compact WebMCP label context and validation payloads.
  */
@@ -211,10 +213,21 @@ export class WebMcpProjectInspector {
     static #validateSupportedSettings(payload, errors, checks) {
         const backend = String(payload.backend || '').trim()
         const orientation = String(payload.orientation || '').trim()
-        if (backend && !['usb', 'ble', 'net'].includes(backend)) {
+        if (backend && !['usb', 'ble', 'net', 'serial'].includes(backend)) {
             errors.push(`Unsupported backend: ${backend}.`)
         } else if (backend) {
             checks.push('backend-supported:ok')
+        }
+        if (payload.printer) {
+            if (backend && !PrinterCatalog.supportsBackend(payload.printer, backend)) {
+                errors.push(`PT-${payload.printer} does not support the selected connection.`)
+            }
+            if (payload.media && !PrinterCatalog.supportsMedia(payload.printer, payload.media)) {
+                errors.push(`PT-${payload.printer} does not support ${payload.media}.`)
+            }
+            if (payload.resolution && !PrinterCatalog.supportsResolution(payload.printer, payload.resolution)) {
+                errors.push(`PT-${payload.printer} does not support ${payload.resolution} resolution.`)
+            }
         }
         if (orientation && !['horizontal', 'vertical'].includes(orientation)) {
             errors.push(`Unsupported orientation: ${orientation}.`)

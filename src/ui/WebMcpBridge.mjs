@@ -814,9 +814,9 @@ export class WebMcpBridge {
     #buildSupportedValuesSnapshot() {
         const payload = this.#safeBuildProjectPayload()
         const elements = this.#appController?.els || {}
-        const printers = this.#appendCurrentOption(this.#readSelectOptions(elements?.printer), payload.printer)
-        const media = this.#appendCurrentOption(this.#readSelectOptions(elements?.media), payload.media)
-        const resolutions = this.#appendCurrentOption(this.#readSelectOptions(elements?.resolution), payload.resolution)
+        const printers = this.#readSelectOptions(elements?.printer, payload.printer)
+        const media = this.#readSelectOptions(elements?.media, payload.media)
+        const resolutions = this.#readSelectOptions(elements?.resolution, payload.resolution)
         return {
             toolName: WEB_MCP_TOOL_NAMES.action,
             locales: WebMcpBridgeSchemaUtils.getLocales(),
@@ -889,34 +889,19 @@ export class WebMcpBridge {
     }
 
     /**
-     * Reads option values from a select-like element.
+     * Report only enabled options. A loaded project may retain an incompatible selection.
      * @param {any} selectElement
+     * @param {string} currentValue
      * @returns {string[]}
      */
-    #readSelectOptions(selectElement) {
-        if (!selectElement || !selectElement.options) {
-            return []
+    #readSelectOptions(selectElement, currentValue) {
+        if (!selectElement?.options?.length) {
+            return currentValue ? [currentValue] : []
         }
         return Array.from(selectElement.options)
             .filter((option) => !option?.disabled)
             .map((option) => String(option?.value || '').trim())
             .filter(Boolean)
-    }
-
-    /**
-     * Appends the current value to select options when it is not already present.
-     * @param {string[]} options
-     * @param {unknown} currentValue
-     * @returns {string[]}
-     */
-    #appendCurrentOption(options, currentValue) {
-        const normalizedOptions = Array.isArray(options) ? options.slice() : []
-        const current = String(currentValue || '').trim()
-        if (!current) return normalizedOptions
-        if (!normalizedOptions.includes(current)) {
-            normalizedOptions.push(current)
-        }
-        return normalizedOptions
     }
 
     /**

@@ -18,13 +18,15 @@ import { AppRuntimeNoiseGuards } from './AppRuntimeNoiseGuards.mjs'
 import { AiActionBridge } from './ui/AiActionBridge.mjs'
 import { AiAssistantPanel } from './ui/AiAssistantPanel.mjs'
 import { ConnectionSettingsPanel } from './ui/ConnectionSettingsPanel.mjs'
+import { OfflineSupport } from './ui/OfflineSupport.mjs'
 import { WebMcpBridge } from './ui/WebMcpBridge.mjs'
 import { RasterWorkerClient } from './ui/RasterWorkerClient.mjs'
 import { ParameterDataWorkerClient } from './ui/ParameterDataWorkerClient.mjs'
 import { CodeRasterWorkerClient } from './ui/CodeRasterWorkerClient.mjs'
 import { PrintPageWorkerPoolClient } from './ui/PrintPageWorkerPoolClient.mjs'
 import { ParameterValidationWorkerClient } from './ui/ParameterValidationWorkerClient.mjs'
-import { Media, Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from './PrinterMedia.mjs'
 const els = AppElements.query(document)
 const printerMap = AppRuntimeConfig.createPrinterMap()
 const shapeTypes = AppRuntimeConfig.createShapeTypes()
@@ -668,8 +670,7 @@ class AppController {
                 opt.value = media.id
                 opt.textContent = this.#t('formats.mediaOption', {
                     id: media.id,
-                    width: media.width,
-                    printArea: media.printArea
+                    width: media.id === 'W3_5' ? (3.5).toLocaleString(this.i18n.locale) : media.width
                 })
                 if (media.id === this.state.media) opt.selected = true
                 this.els.media.appendChild(opt)
@@ -678,12 +679,8 @@ class AppController {
         Object.values(Resolution).forEach((res) => {
             const opt = document.createElement('option')
             opt.value = res.id
-            opt.textContent = this.#t('formats.resolutionOption', {
-                id: res.id,
-                x: res.dots[0],
-                y: res.dots[1]
-            })
-            if (res.id === this.state.resolution) opt.selected = true
+            // ConnectionSettingsPanel supplies the model-specific head and feed DPI.
+            opt.textContent = res.id
             this.els.resolution.appendChild(opt)
         })
 
@@ -872,10 +869,37 @@ class AppController {
         }
         this.els.print.addEventListener('click', () => this.#handlePrintClick())
         this.connectionSettings.bind()
+        this.els.printer.addEventListener('change', () => this.previewRenderer.render())
+        this.els.mode.addEventListener('change', () => this.previewRenderer.render())
         EditorMediaControls.bind(this.els, this.state, this.itemsEditor, this.previewRenderer)
     }
 }
 const i18n = new I18n()
+/** Keep project exports and the footer aligned with the version running in this tab. */
+function setAppVersion(version) {
+    appVersion = String(version || '').trim()
+    if (els.appVersion) {
+        els.appVersion.textContent = appVersion || '—'
+    }
+}
+/** On first visit, load optional server metadata independently of the editor. */
+async function loadAppVersion() {
+    try {
+        if (navigator.serviceWorker?.controller) {
+            return
+        }
+        const appMetaEndpoint = AppApiEndpointUtils.resolveAppMetaEndpoint()
+        const response = await fetch(appMetaEndpoint, { cache: 'no-store' })
+        if (response.ok) {
+            const payload = await response.json()
+            if (!appVersion) {
+                setAppVersion(payload?.version)
+            }
+        }
+    } catch {
+        // The service worker also provides the version of the cached editor.
+    }
+}
 /**
  * Starts the localized app bootstrap sequence.
  * @returns {Promise<void>}
@@ -886,18 +910,9 @@ async function startApp() {
     if (els.localeSelect) {
         els.localeSelect.value = i18n.locale
     }
-    try {
-        const appMetaEndpoint = AppApiEndpointUtils.resolveAppMetaEndpoint()
-        const response = await fetch(appMetaEndpoint, { cache: 'no-store' })
-        if (response.ok) {
-            const payload = await response.json()
-            appVersion = String(payload?.version || '').trim()
-        }
-    } catch (_error) {}
-    if (els.appVersion) {
-        els.appVersion.textContent = appVersion || '—'
-    }
     const translate = (key, params = {}) => i18n.t(key, params)
+    void loadAppVersion()
+    void OfflineSupport.start(els.offlineStatus, translate, setAppVersion)
     const rasterWorkerClient = RasterWorkerClient.createDefault()
     const codeRasterWorkerClient = CodeRasterWorkerClient.createDefault()
     const parameterDataWorkerClient = ParameterDataWorkerClient.createDefault()
@@ -955,6 +970,13 @@ async function startApp() {
     await aiAssistant.init()
     await webMcpBridge.init()
 }
+/** Let the editor start even when printer Wi-Fi cannot reach the tracker. */
+window.addEventListener('load', () => {
+    const tracker = document.querySelector('[data-analytics]')
+    if (tracker && navigator.onLine !== false) {
+        document.body.append(tracker.content.cloneNode(true))
+    }
+})
 startApp().catch((err) => {
     console.error(err)
     setStatus(i18n.t('messages.appInitFailed'), 'error')

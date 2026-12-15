@@ -210,29 +210,36 @@ export class FontFamilyUtils {
     /**
      * Waits for a stylesheet link to finish loading.
      * @param {HTMLLinkElement} link
+     * @param {number} timeoutMs
      * @returns {Promise<void>}
      */
-    static #waitForStylesheetLoad(link) {
+    static #waitForStylesheetLoad(link, timeoutMs) {
         return new Promise((resolve, reject) => {
             if (link.dataset.googleFontReady === 'true' || link.sheet) {
                 resolve()
                 return
             }
 
+            /** Release both event listeners and the pending timeout. */
             const cleanup = () => {
+                clearTimeout(timer)
                 link.removeEventListener('load', onLoad)
                 link.removeEventListener('error', onError)
             }
+            /** Keep successful stylesheets available to subsequent imports. */
             const onLoad = () => {
                 cleanup()
                 link.dataset.googleFontReady = 'true'
                 resolve()
             }
+            /** A failed link will never fire another load event on retry. */
             const onError = () => {
                 cleanup()
+                link.remove()
                 reject(new Error('Failed to load Google Font stylesheet.'))
             }
 
+            const timer = setTimeout(onError, timeoutMs)
             link.addEventListener('load', onLoad)
             link.addEventListener('error', onError)
         })
@@ -243,9 +250,10 @@ export class FontFamilyUtils {
      * @param {string} input
      * @param {Document} [targetDocument=globalThis.document]
      * @param {{ href?: string }} [baseLocation=globalThis.location]
+     * @param {number} [timeoutMs=15000] Maximum wait for the stylesheet.
      * @returns {Promise<{ url: string, families: string[], alreadyLoaded: boolean }>}
      */
-    static async loadGoogleFontLink(input, targetDocument = globalThis.document, baseLocation = globalThis.location) {
+    static async loadGoogleFontLink(input, targetDocument = globalThis.document, baseLocation = globalThis.location, timeoutMs = 15000) {
         if (!targetDocument?.head) {
             throw new Error('Document head is not available.')
         }
@@ -258,7 +266,7 @@ export class FontFamilyUtils {
 
         const existingLink = FontFamilyUtils.#findExistingGoogleFontLink(targetDocument, url)
         if (existingLink) {
-            await FontFamilyUtils.#waitForStylesheetLoad(existingLink)
+            await FontFamilyUtils.#waitForStylesheetLoad(existingLink, timeoutMs)
             return { url, families, alreadyLoaded: true }
         }
 
@@ -266,8 +274,9 @@ export class FontFamilyUtils {
         link.rel = 'stylesheet'
         link.href = url
         link.dataset.googleFontUrl = url
+        const loading = FontFamilyUtils.#waitForStylesheetLoad(link, timeoutMs)
         targetDocument.head.appendChild(link)
-        await FontFamilyUtils.#waitForStylesheetLoad(link)
+        await loading
         return { url, families, alreadyLoaded: false }
     }
 

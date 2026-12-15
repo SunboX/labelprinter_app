@@ -5,9 +5,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
+import { AppRuntimeConfig } from '../src/AppRuntimeConfig.mjs'
+import { PrinterCatalog } from '../src/PrinterCatalog.mjs'
 import { ConnectionSettingsPanel } from '../src/ui/ConnectionSettingsPanel.mjs'
 
-const PRINTER_IDS = ['P700', 'P750W', 'E500', 'E550W', 'H500']
+const PRINTER_IDS = PrinterCatalog.models.map((model) => model.id)
+const USB_PRINTER_IDS = PRINTER_IDS.filter((id) => id !== 'P300BT')
+const SERIAL_PRINTER_IDS = PRINTER_IDS.filter((id) => PrinterCatalog.supportsBackend(id, 'serial'))
+const NETWORK_PRINTER_IDS = AppRuntimeConfig.createNetworkPrinterIds()
 
 /**
  * Creates fake form elements and a recording network panel.
@@ -18,7 +23,7 @@ const PRINTER_IDS = ['P700', 'P750W', 'E500', 'E550W', 'H500']
 function createHarness(backend = 'usb', options = {}) {
     const events = {}
     const els = {}
-    for (const key of ['mode', 'printer', 'bleService', 'bleWrite', 'bleNotify', 'bleFilter']) {
+    for (const key of ['mode', 'printer', 'media', 'resolution', 'bleService', 'bleWrite', 'bleNotify', 'bleFilter']) {
         els[key] = {
             value: '',
             addEventListener(type, callback) {
@@ -27,9 +32,17 @@ function createHarness(backend = 'usb', options = {}) {
         }
     }
     els.bleFields = { hidden: true }
+    els.serialHint = { hidden: true }
+    els.laminatedHint = { hidden: true }
     els.mode.value = backend
-    els.printer.options = PRINTER_IDS.map((value) => ({ value, hidden: false, disabled: false }))
-    els.printer.value = options.printer || 'P700'
+    els.printer.options = []
+    els.printer.ownerDocument = { createElement: () => ({ dataset: {} }) }
+    els.printer.appendChild = (option) => els.printer.options.push(option)
+    els.printerWarning = { hidden: true, textContent: '' }
+    els.media.options = ['W3_5', 'W6', 'W9', 'W12', 'W18', 'W24', 'W36'].map((value) => ({ value }))
+    els.media.value = 'W9'
+    els.resolution.options = ['LOW', 'HIGH'].map((value) => ({ value }))
+    els.resolution.value = 'LOW'
     const state = {
         backend,
         printer: options.printer || 'P700',
@@ -52,7 +65,7 @@ function createHarness(backend = 'usb', options = {}) {
     const panel = new ConnectionSettingsPanel(
         els,
         state,
-        (key) => key,
+        (key, params) => (key === 'formats.resolutionOption' ? `${params.id} ${params.x}x${params.y}` : `${key} ${params?.printer}`),
         () => {},
         { networkPrinterPanel }
     )
@@ -63,6 +76,121 @@ function createHarness(backend = 'usb', options = {}) {
 }
 
 describe('connection settings panel', () => {
+    it('populates every registered model once and restores the selected model on sync', () => {
+        const { panel, els, state, listAvailablePrinters } = createHarness('usb', { printer: 'P710BT' })
+        panel.syncFromState()
+        assert.equal(els.printer.value, 'P710BT')
+        assert.deepEqual(listAvailablePrinters(), USB_PRINTER_IDS)
+        assert.deepEqual(
+            els.printer.options.map((option) => option.value),
+            PRINTER_IDS
+        )
+        assert.ok(els.printer.options.every((option) => option.textContent.length > 0))
+        assert.deepEqual(new Set(PRINTER_IDS), new Set(Object.keys(AppRuntimeConfig.createPrinterMap())))
+
+        state.printer = 'D610BT'
+        panel.syncFromState()
+        assert.equal(els.printer.value, 'D610BT')
+        assert.deepEqual(listAvailablePrinters(), USB_PRINTER_IDS)
+    })
+
+    it('warns about incompatible settings without resizing the project, even before media change handlers run', () => {
+        const { panel, els, events } = createHarness('usb', { printer: 'P710BT' })
+        els.media.value = 'W24'
+        els.resolution.value = 'HIGH'
+        panel.syncFromState()
+        assert.equal(els.printerWarning.hidden, true)
+
+        els.printer.value = 'E310BT'
+        events['printer:change']()
+        assert.equal(els.media.value, 'W24')
+        assert.equal(els.resolution.value, 'HIGH')
+        assert.deepEqual(
+            els.media.options.filter((option) => option.disabled).map((option) => option.value),
+            ['W24', 'W36']
+        )
+        assert.deepEqual(
+            els.resolution.options.filter((option) => option.disabled).map((option) => option.value),
+            ['HIGH']
+        )
+        assert.equal(els.printerWarning.hidden, false)
+        assert.match(els.printerWarning.textContent, /print\.incompatibleSettings.*E310BT/)
+        assert.equal(els.media.ariaInvalid, 'true')
+        assert.equal(els.resolution.ariaInvalid, 'true')
+
+        els.media.value = 'W18'
+        events['media:change']()
+        assert.equal(els.printerWarning.hidden, false)
+        assert.equal(els.media.ariaInvalid, 'false')
+        els.resolution.value = 'LOW'
+        events['resolution:change']()
+        assert.equal(els.printerWarning.hidden, true)
+        assert.equal(els.printerWarning.textContent, '')
+        assert.equal(els.resolution.ariaInvalid, 'false')
+    })
+
+    it('shows physical DPI and removes unsupported rates after changing printers', () => {
+        const { panel, els, events } = createHarness('usb', { printer: 'P710BT' })
+        panel.syncFromState()
+        const [low, high] = els.resolution.options
+        assert.equal(low.textContent, 'LOW 180x180')
+        assert.equal(high.textContent, 'HIGH 180x360')
+
+        els.printer.value = 'P900W'
+        events['printer:change']()
+        assert.equal(low.textContent, 'LOW 360x360')
+        assert.equal(els.laminatedHint.hidden, true)
+        els.resolution.value = 'HIGH'
+        events['resolution:change']()
+        assert.equal(els.laminatedHint.hidden, false)
+        els.printer.value = 'E310BT'
+        events['printer:change']()
+        assert.equal(low.textContent, 'LOW 180x180')
+        assert.equal(high.textContent, 'HIGH')
+        assert.equal(high.disabled, true)
+        assert.equal(els.laminatedHint.hidden, true)
+    })
+
+    it('keeps 36 mm projects intact when switching between wide and narrow printers', () => {
+        const { panel, els, events } = createHarness('net', { printer: 'P950NW' })
+        els.media.value = 'W36'
+        panel.syncFromState()
+        const wideTape = els.media.options.find((option) => option.value === 'W36')
+        assert.equal(wideTape.disabled, false)
+        assert.equal(els.printerWarning.hidden, true)
+
+        els.printer.value = 'P750W'
+        events['printer:change']()
+        assert.equal(wideTape.disabled, true)
+        assert.equal(els.printerWarning.hidden, false)
+        assert.equal(els.media.value, 'W36')
+
+        els.printer.value = 'P900W'
+        events['printer:change']()
+        assert.equal(wideTape.disabled, false)
+        assert.equal(els.printerWarning.hidden, true)
+        assert.equal(els.media.value, 'W36')
+    })
+
+    it('reapplies limits on project or locale reload and releases them on network fallback', () => {
+        const { panel, els, events } = createHarness('usb', { printer: 'D410' })
+        panel.syncFromState()
+        els.media.options = [{ value: 'W18' }, { value: 'W24' }]
+        els.media.value = 'W24'
+        els.resolution.options = [{ value: 'LOW' }, { value: 'HIGH' }]
+        panel.syncFromState()
+        assert.equal(els.media.options[1].disabled, true)
+        assert.equal(els.resolution.options[1].disabled, true)
+        assert.equal(els.printerWarning.hidden, false)
+
+        els.mode.value = 'net'
+        events['mode:change']()
+        assert.equal(els.printer.value, 'E550W')
+        assert.equal(els.media.options[1].disabled, false)
+        assert.equal(els.resolution.options[1].disabled, false)
+        assert.equal(els.printerWarning.hidden, true)
+    })
+
     it('shows only the fields of the selected backend', () => {
         const { panel, els, state, events, network } = createHarness('usb')
 
@@ -109,16 +237,58 @@ describe('connection settings panel', () => {
         })
     })
 
+    it('shows pairing instructions only for Bluetooth Classic and keeps a compatible model on switching backends', () => {
+        const { panel, els, state, events, listAvailablePrinters } = createHarness('usb')
+        panel.syncFromState()
+        assert.equal(els.serialHint.hidden, true)
+        assert.ok(!listAvailablePrinters().includes('P300BT'))
+
+        els.mode.value = 'serial'
+        events['mode:change']()
+        assert.equal(els.serialHint.hidden, false)
+        assert.equal(els.bleFields.hidden, true)
+        assert.deepEqual(listAvailablePrinters(), SERIAL_PRINTER_IDS)
+        assert.ok(listAvailablePrinters().includes('P300BT'))
+        assert.ok(!listAvailablePrinters().includes('P700'))
+        assert.equal(state.printer, 'P300BT')
+        assert.equal(els.printer.value, 'P300BT')
+        els.mode.value = 'usb'
+        events['mode:change']()
+        assert.equal(state.printer, 'P700')
+        assert.equal(els.serialHint.hidden, true)
+
+        els.printer.value = 'D460BT'
+        events['printer:change']()
+        els.mode.value = 'serial'
+        events['mode:change']()
+        assert.equal(state.printer, 'D460BT')
+    })
+
+    it('opens a Bluetooth Classic project and guards against selecting incompatible models programmatically', () => {
+        const { panel, els, state, events } = createHarness('serial', { printer: 'P710BT' })
+        panel.syncFromState()
+        assert.equal(els.serialHint.hidden, false)
+        assert.equal(state.printer, 'P710BT')
+        els.printer.value = 'H500'
+        events['printer:change']()
+        assert.equal(state.printer, 'P300BT')
+        assert.equal(els.printer.value, 'P300BT')
+        els.mode.value = 'ble'
+        events['mode:change']()
+        assert.equal(els.serialHint.hidden, true)
+        assert.equal(state.printer, 'P300BT')
+    })
+
     it('offers only printer models with a network interface while Wi-Fi / LAN is selected', () => {
         const { panel, els, state, events, listAvailablePrinters } = createHarness('usb', { printer: 'P700' })
 
         panel.syncFromState()
-        assert.deepEqual(listAvailablePrinters(), PRINTER_IDS)
+        assert.deepEqual(listAvailablePrinters(), USB_PRINTER_IDS)
         assert.equal(state.printer, 'P700')
 
         els.mode.value = 'net'
         events['mode:change']()
-        assert.deepEqual(listAvailablePrinters(), ['P750W', 'E550W'])
+        assert.deepEqual(listAvailablePrinters(), NETWORK_PRINTER_IDS)
         // Both flags: `hidden` removes the entry, `disabled` covers browsers that still show it.
         assert.deepEqual(
             els.printer.options.filter((option) => option.hidden !== option.disabled),
@@ -181,10 +351,14 @@ describe('connection settings panel', () => {
         assert.deepEqual(network.remembered, [])
     })
 
-    it('takes the network models from the printer classes of the toolkit', async () => {
-        const { AppRuntimeConfig } = await import('../src/AppRuntimeConfig.mjs')
-        assert.deepEqual(AppRuntimeConfig.createNetworkPrinterIds(), ['P750W', 'E550W'])
-        assert.ok(AppRuntimeConfig.createNetworkPrinterIds().includes(AppRuntimeConfig.getDefaultNetworkPrinterId()))
+    it('takes the network models from the printer classes of the toolkit', () => {
+        for (const id of ['P750W', 'E550W', 'P900W', 'P950NW']) {
+            assert.ok(NETWORK_PRINTER_IDS.includes(id), id)
+        }
+        for (const id of ['P700', 'P910BT']) {
+            assert.ok(!NETWORK_PRINTER_IDS.includes(id), id)
+        }
+        assert.ok(NETWORK_PRINTER_IDS.includes(AppRuntimeConfig.getDefaultNetworkPrinterId()))
     })
 
     it('is wired into the app controller', async () => {
@@ -197,7 +371,6 @@ describe('connection settings panel', () => {
 
     it('keeps the selected network printer out of saved projects', async () => {
         const { ProjectIoUtils } = await import('../src/ProjectIoUtils.mjs')
-        const { AppRuntimeConfig } = await import('../src/AppRuntimeConfig.mjs')
         let id = 0
         const defaultState = AppRuntimeConfig.createDefaultState(() => `item-${++id}`)
         assert.deepEqual(defaultState.network, { host: '' })
@@ -211,6 +384,23 @@ describe('connection settings panel', () => {
         assert.equal(restored.state.backend, 'net')
         // A printer address inside a project file must not redirect print jobs.
         assert.doesNotMatch(JSON.stringify(restored.state), /10\.0\.0\.1/)
-        assert.equal(ProjectIoUtils.normalizeProjectState({ ...payload, backend: 'serial' }, defaultState).state.backend, 'usb')
+        assert.equal(ProjectIoUtils.normalizeProjectState({ ...payload, backend: 'invalid' }, defaultState).state.backend, 'usb')
+    })
+})
+
+describe('matching a granted USB device to a printer profile', () => {
+    it('prefers the selected model and accepts shared regional USB identities', () => {
+        assert.equal(PrinterCatalog.matchesUsbModel('P700', 'Brother PT-P900W'), false)
+        assert.equal(PrinterCatalog.matchesUsbModel('E500', 'PT-P900Wc'), false)
+        assert.equal(PrinterCatalog.matchesUsbModel('P900W', 'PT-P900Wc'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('E720BT', 'Brother PT-P710BT'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('P715eBT', 'Brother PT-P715EBT'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('2450DX', 'Brother PT-2450PC'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('P700', 'PT-2450PC'), false)
+        assert.equal(PrinterCatalog.matchesUsbModel('9300PC', 'Brother PT-9200DX'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('18R', 'PT-18NR'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('P700', 'PT-18NR'), false)
+        assert.equal(PrinterCatalog.matchesUsbModel('P700', 'USB Printer'), true)
+        assert.equal(PrinterCatalog.matchesUsbModel('P700', undefined), true)
     })
 })

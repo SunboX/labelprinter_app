@@ -126,15 +126,17 @@ export class ItemsEditor {
         const normalizedLinks = FontFamilyUtils.normalizeGoogleFontLinks(fontLinks)
         if (!normalizedLinks.length) return
 
+        // Printer Wi-Fi can appear online even when Google Fonts is unreachable.
+        // Start all saved links together so their timeouts never add up.
+        const results = await Promise.allSettled(
+            normalizedLinks.map((link) => FontFamilyUtils.loadGoogleFontLink(link, document, window.location, 1500))
+        )
         const loadedFamilies = []
         const loadedLinks = []
-        for (const link of normalizedLinks) {
-            try {
-                const result = await FontFamilyUtils.loadGoogleFontLink(link, document, window.location)
-                loadedFamilies.push(...result.families)
-                loadedLinks.push(result.url)
-            } catch (_err) {
-                continue
+        for (const result of results) {
+            if (result.status === 'fulfilled') {
+                loadedFamilies.push(...result.value.families)
+                loadedLinks.push(result.value.url)
             }
         }
 

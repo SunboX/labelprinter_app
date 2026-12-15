@@ -115,3 +115,4 @@ node_modules/
 .DS_Store
 
 .tmp/
+src/offline-assets.js

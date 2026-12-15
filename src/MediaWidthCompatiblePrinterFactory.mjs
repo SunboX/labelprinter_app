@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { PrinterErrorCode } from 'labelprinterkit-web/src/index.mjs'
+import { MediaType, PrinterErrorCode, StatusCodes } from 'labelprinterkit-web/src/index.mjs'
 
 /**
  * Wraps toolkit printer classes so media compatibility is decided by tape width.
@@ -36,16 +36,25 @@ export class MediaWidthCompatiblePrinterFactory {
 
         class MediaWidthCompatiblePrinter extends PrinterClass {
             /**
-             * Ignores toolkit media mismatch errors when printer and job widths match.
+             * Accepts alternative tapes of the same width only when the printer reports no error.
              * @param {object} status
              * @param {object} job
              * @returns {void}
              */
             _assertStatus(status, job) {
+                if (status?.status === StatusCodes.TURNED_OFF) {
+                    throw Object.assign(new Error('Printer switched off.'), { code: 'PRINTER_NOT_READY' })
+                }
                 try {
                     super._assertStatus(status, job)
                 } catch (error) {
-                    if (MediaWidthCompatiblePrinterFactory.#isWidthCompatibleMediaMismatch(error)) {
+                    // The toolkit also uses MEDIA_MISMATCH for an explicit REPLACE_MEDIA error.
+                    if (
+                        MediaWidthCompatiblePrinterFactory.#isWidthCompatibleMediaMismatch(error) &&
+                        status.ready() &&
+                        status.mediaType !== MediaType.NO_MEDIA &&
+                        status.mediaType !== MediaType.INCOMPATIBLE_TAPE
+                    ) {
                         return
                     }
                     throw error

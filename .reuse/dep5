@@ -9,6 +9,7 @@ Files:
  package-lock.json
  package.json
  src/i18n/*.json
+ src/app.webmanifest
  src/main.mjs
  src/ui/AiActionBridge.mjs
  src/ui/AiUniversalRebuildNormalizer.mjs
@@ -20,6 +21,7 @@ License: AGPL-3.0-or-later
 Files:
  src/assets/icons/*.svg
  src/assets/labelprinter-icon.svg
+ src/assets/labelprinter-*.png
 Copyright: 2026 André Fiedler
 License: CC-BY-SA-4.0
 

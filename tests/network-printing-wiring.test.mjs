@@ -62,9 +62,9 @@ describe('network printing wiring', () => {
         assert.doesNotMatch(controller, /NetworkBridgeBackend|resolveNetworkPrinterEndpoint/)
     })
 
-    it('accepts the network backend wherever backends are validated', async () => {
-        assert.match(await readRepoFile('src/server.mjs'), /enum: \['usb', 'ble', 'net'\]/)
-        assert.match(await readRepoFile('api/chat.php'), /'enum' => \['usb', 'ble', 'net'\]/)
+    it('accepts the network and Bluetooth Classic backends wherever backends are validated', async () => {
+        assert.match(await readRepoFile('src/server.mjs'), /enum: \['usb', 'ble', 'net', 'serial'\]/)
+        assert.match(await readRepoFile('api/chat.php'), /'enum' => \['usb', 'ble', 'net', 'serial'\]/)
     })
 
     it('has the same network texts in English and German', async () => {

@@ -41,15 +41,20 @@ The app stores local preferences in browser localStorage:
 - locale selection
 - zoom preference with display fingerprint
 - added Google Fonts links
-- address of the selected network printer
+- the last granted USB printer’s vendor ID, product ID and serial number when available
+- the selected network address, model and last tape width
 
 This data is browser/profile-local and can be cleared via browser site data controls.
 
+## Offline Storage
+
+The service worker keeps a copy of the editor and its static resources in the browser's Cache Storage. For shared links it serves a single cached HTML page without storing the query string. The offline cache excludes project files, parameter uploads, printer requests, assistant traffic and external services. It never queues or replays print jobs. Save your current project before closing the app.
+
 ## Printing Permissions
 
-Printing uses browser device APIs (`WebUSB`, `WebBluetooth`).
+Local printing uses WebUSB, Web Bluetooth or Web Serial. The browser controls device permissions.
 
-- User permission dialogs are browser-controlled.
+- Bluetooth Classic requests a paired Serial Port Profile (SPP) device when you click **Print**. The app closes the port after the job. A project can select the `serial` backend but cannot select a paired device or grant permission.
 - `autoPrint` can start print flow automatically, but device permission prompts may still require interaction.
 - Use only trusted printer devices and known BLE UUID profiles.
 
@@ -71,7 +76,7 @@ How it is restricted:
 
 Data handling:
 
-- The printer address, the printer model used over the network and the tape width of the last job sent to that address stay in the browser's localStorage. None of this is written into project files or share links.
+- Projects and share links include the selected model ID and backend. The remembered network address, last network model preference and last job width remain local to the browser.
 - With `autoPrint`, a project link can start a print on the remembered network printer without a further prompt once local network access was granted (as it can on a USB printer that was granted before). Open only project links you trust.
 - **Open printer web page** opens the printer's own web page in a new tab without passing a referrer.
 

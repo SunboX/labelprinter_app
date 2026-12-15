@@ -9,6 +9,10 @@
     RewriteRule ^ https://www.labelprinter.app%{REQUEST_URI} [R=308,L,NE]
 </IfModule>
 
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 <IfModule mod_headers.c>
     Header always set Origin-Agent-Cluster "?1"
     Header always set Permissions-Policy "tools=(self)"
@@ -16,7 +20,7 @@
     # The app ships as unbundled modules with stable file names. Without this rule browsers guess
     # a cache lifetime and mix cached old files with new ones for hours after a deployment.
     # "no-cache" keeps the cached copy but asks the server first (a cheap 304 when unchanged).
-    <FilesMatch "\.(html|mjs|js|css|json|md)$">
+    <FilesMatch "\.(html|mjs|js|css|json|md|webmanifest)$">
         Header always set Cache-Control "no-cache"
     </FilesMatch>
 

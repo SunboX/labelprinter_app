@@ -508,7 +508,7 @@ export class ProjectIoUtils {
             orientation: ['horizontal', 'vertical'].includes(rawState.orientation)
                 ? rawState.orientation
                 : baseState.orientation,
-            backend: ['usb', 'ble', 'net'].includes(rawState.backend) ? rawState.backend : baseState.backend,
+            backend: ['usb', 'ble', 'net', 'serial'].includes(rawState.backend) ? rawState.backend : baseState.backend,
             printer: typeof rawState.printer === 'string' ? rawState.printer : baseState.printer,
             ble: {
                 ...baseState.ble,

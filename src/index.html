@@ -14,9 +14,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             content="Design and print labels in the browser with QR codes, barcodes, icons, shapes, and parameter-driven batch data."
         />
         <meta name="robots" content="index,follow" />
+        <meta name="theme-color" content="#111217" />
         <title data-i18n="app.title">Labelprinter App</title>
         <link rel="canonical" href="https://labelprinter.app/" />
         <link rel="icon" type="image/svg+xml" href="./assets/labelprinter-icon.svg" />
+        <link rel="apple-touch-icon" href="/assets/labelprinter-192.png" />
+        <link rel="manifest" href="/app.webmanifest" />
         <link rel="stylesheet" href="./style.css" />
     </head>
 <body>
@@ -26,6 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <img class="brand-mark" src="./assets/labelprinter-icon.svg" alt="Labelprinter App icon" />
                 <div class="brand-text">
                     <div class="brand-name" data-i18n="app.title">Labelprinter App</div>
+                    <span class="offline-status" role="status" data-offline-status hidden></span>
                 </div>
             </div>
                 <div class="toolbar">
@@ -85,43 +89,43 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <div class="section">
                     <div class="section-title" data-i18n="sidebar.printer.title">Printer</div>
                     <div class="field">
-                        <label data-i18n="sidebar.printer.backend">Backend</label>
-                        <select data-mode>
+                        <label for="backend" data-i18n="sidebar.printer.backend">Backend</label>
+                        <select id="backend" data-mode>
                             <option value="usb" data-i18n="sidebar.printer.backendUsb">WebUSB (USB)</option>
                             <option value="ble" data-i18n="sidebar.printer.backendBle">WebBluetooth (BLE)</option>
+                            <option value="serial" data-i18n="sidebar.printer.backendSerial">Bluetooth Classic (SPP)</option>
                             <option value="net" data-i18n="sidebar.printer.backendNet">Wi-Fi / LAN</option>
                         </select>
+                        <p class="muted small" data-serial-hint data-i18n="sidebar.printer.serialHint" hidden>
+                            Pair the printer in your computer's Bluetooth settings first. Use a desktop browser that supports Web Serial over Bluetooth (RFCOMM).
+                        </p>
                     </div>
                     <div class="field">
-                        <label data-i18n="sidebar.printer.model">Printer model</label>
-                        <select data-printer>
-                            <option value="P700">P700</option>
-                            <option value="P750W">P750W</option>
-                            <option value="E500">E500</option>
-                            <option value="E550W">E550W</option>
-                            <option value="H500">H500</option>
-                        </select>
+                        <label for="printer" data-i18n="sidebar.printer.model">Printer model</label>
+                        <select id="printer" data-printer aria-describedby="printer-warning"></select>
+                        <div id="printer-warning" class="status small" data-printer-warning data-type="error" role="status" hidden></div>
                     </div>
                 </div>
 
                 <div class="section">
                     <div class="section-title" data-i18n="sidebar.media.title">Media</div>
                     <div class="field">
-                        <label data-i18n="sidebar.media.width">Width</label>
-                        <select data-media></select>
+                        <label for="media" data-i18n="sidebar.media.width">Width</label>
+                        <select id="media" data-media aria-describedby="printer-warning"></select>
                     </div>
-                    <div class="field split">
-                        <div>
-                            <label data-i18n="sidebar.media.resolution">Resolution</label>
-                            <select data-resolution></select>
-                        </div>
-                        <div>
-                            <label data-i18n="sidebar.media.orientation">Orientation</label>
-                            <select data-orientation>
-                                <option value="horizontal" data-i18n="orientation.horizontal">Horizontal</option>
-                                <option value="vertical" data-i18n="orientation.vertical">Vertical</option>
-                            </select>
-                        </div>
+                    <div class="field">
+                        <label for="resolution" data-i18n="sidebar.media.resolution">Resolution</label>
+                        <select id="resolution" data-resolution aria-describedby="printer-warning laminated-hint"></select>
+                        <p id="laminated-hint" class="muted small" data-laminated-hint data-i18n="print.highRequiresLaminatedTape" hidden>
+                            This model requires laminated tape for high resolution.
+                        </p>
+                    </div>
+                    <div class="field">
+                        <label for="orientation" data-i18n="sidebar.media.orientation">Orientation</label>
+                        <select id="orientation" data-orientation>
+                            <option value="horizontal" data-i18n="orientation.horizontal">Horizontal</option>
+                            <option value="vertical" data-i18n="orientation.vertical">Vertical</option>
+                        </select>
                     </div>
                     <div class="field">
                         <label data-i18n="sidebar.media.length">Media length (mm)</label>
@@ -131,10 +135,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                             min="30"
                             max="1000"
                             step="1"
-                            placeholder="Auto from items (leave blank)"
+                            placeholder="Automatic"
                             data-i18n-placeholder="sidebar.media.lengthPlaceholder"
                         />
-                        <p class="muted small" data-i18n="sidebar.media.lengthHint">Override height; keep blank to match your stacked objects.</p>
+                        <p class="muted small" data-i18n="sidebar.media.lengthHint">Leave blank to fit the length to the content.</p>
                     </div>
                 </div>
 
@@ -661,7 +665,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             }
         }
     </script>
-    <script defer src="https://analytics.andrefiedler.de/tracker.js" data-site="labelprinter_app"></script>
+    <template data-analytics>
+        <script defer src="https://analytics.andrefiedler.de/tracker.js" data-site="labelprinter_app"></script>
+    </template>
     <script src="/node_modules/interactjs/dist/interact.min.js"></script>
     <script src="/node_modules/qrcode/build/qrcode.js"></script>
     <script src="/node_modules/jsbarcode/dist/JsBarcode.all.min.js"></script>

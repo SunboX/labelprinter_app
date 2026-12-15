@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Media, Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { PrinterCatalog } from './PrinterCatalog.mjs'
+import { Media } from './PrinterMedia.mjs'
 
 /**
  * QR sizing helpers bound to media and resolution constraints.
@@ -67,6 +69,17 @@ export class QrSizeUtils {
         const maxByWidth = Math.max(1, Number(media?.printArea) || QrSizeUtils.#defaultQrSizeDots)
         const maxByLength = QrSizeUtils.#computeLengthConstrainedQrMax(state, resolution)
         return Math.max(1, Math.floor(Math.min(maxByWidth, maxByLength)))
+    }
+
+    /**
+     * Fit a physical square inside the original project bounds, even with unequal dot spacing.
+     * @param {object} state
+     * @returns {number[]} canvas scale factors along X and Y
+     */
+    static getPrintScale(state) {
+        const [x, y] = PrinterCatalog.getCanvasDpi(state)
+        const maximum = Math.max(x, y)
+        return [x / maximum, y / maximum]
     }
 
     /**

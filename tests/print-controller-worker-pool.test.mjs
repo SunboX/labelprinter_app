@@ -208,6 +208,66 @@ afterEach(() => {
 })
 
 describe('print-controller worker pool', () => {
+    it('passes the rendered HIGH resolution to the job for a compatible model', async () => {
+        let qrScale
+        const { controller, statusUpdates } = createControllerHarness({
+            printPageWorkerPoolClient: {
+                isAvailable: () => true,
+                renderPages: async ({ stateSnapshot, parameterValueMaps }) => {
+                    qrScale = stateSnapshot.qrScale
+                    return parameterValueMaps.map(() => ({
+                        res: stateSnapshot.resolution,
+                        media: stateSnapshot.media,
+                        width: 320,
+                        height: Media.W9.printArea,
+                        bitmap: {}
+                    }))
+                }
+            }
+        })
+        controller.state.printer = 'P750W'
+        controller.state.resolution = 'HIGH'
+        controller.printerMap.P750W = RecordingPrinter
+        await controller.print([{}, {}])
+        assert.equal(statusUpdates.at(-1)?.type, 'success')
+        assert.equal(RecordingPrinter.lastJob.resolution.id, 'HIGH')
+        assert.deepEqual(qrScale, [1, (64 * 180) / (50 * 320)])
+        assert.equal(RecordingPrinter.lastJob.pages.length, 2)
+    })
+
+    it('rejects incompatible printer settings before rendering or requesting device access', async () => {
+        const { controller, statusUpdates, previewCalls } = createControllerHarness()
+        controller.state.printer = 'E310BT'
+        controller.state.media = 'W24'
+        controller.printerMap.E310BT = RecordingPrinter
+        await controller.print()
+        assert.deepEqual(previewCalls, [])
+        assert.equal(RecordingPrinter.lastBackend, null)
+        assert.equal(statusUpdates.at(-1).text, 'print.incompatibleSettings')
+    })
+
+    for (const [field, value] of [
+        ['media', 'W18'],
+        ['resolution', 'HIGH']
+    ]) {
+        it(`discards stale pages if the selected ${field} changes during rendering`, async (t) => {
+            const { controller, statusUpdates } = createControllerHarness()
+            controller.state.printer = 'P750W'
+            controller.printerMap.P750W = RecordingPrinter
+            const requestDevice = t.mock.fn()
+            WebUSBBackend.requestDevice = requestDevice
+
+            const printing = controller.print()
+            controller.state[field] = value
+            await printing
+
+            assert.equal(requestDevice.mock.callCount(), 0)
+            assert.equal(RecordingPrinter.lastJob, null)
+            assert.deepEqual(statusUpdates.at(-1), { text: 'print.incompatibleSettings', type: 'error' })
+            assert.equal(controller.els.print.disabled, false)
+        })
+    }
+
     it('uses worker pool pages for multi-row jobs without preview fallback when all pages succeed', async () => {
         let renderPagesCalls = 0
         const workerPoolClient = {

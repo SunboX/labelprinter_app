@@ -10,17 +10,17 @@ export class MediaIntentUtils {
      * Resolves an explicit media width mention from free-form text.
      * Accepts tokens like "W24", "24mm", "24 mm", "24-mm", "24 millimeter".
      * @param {string} rawText
-     * @returns {'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | ''}
+     * @returns {'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | 'W36' | ''}
      */
     static resolvePreferredMedia(rawText) {
         const normalized = MediaIntentUtils.#normalizeText(rawText)
         if (!normalized) return ''
-        const wCodeMatch = normalized.match(/(?:^|[^a-z0-9])w\s*(3(?:\.\d+)?|6|9|12|18|24)\b/)
+        const wCodeMatch = normalized.match(/(?:^|[^a-z0-9])w\s*(3(?:\.\d+)?|6|9|12|18|24|36)\b/)
         if (wCodeMatch?.[1]) {
             return MediaIntentUtils.#mapMillimeterToken(wCodeMatch[1])
         }
         const mmMatch = normalized.match(
-            /(?:^|[^0-9])(3(?:\.\d+)?|6|9|12|18|24)\s*(?:mm|millimeter|millimetre|millimeters|millimetres)\b/
+            /(?:^|[^0-9])(3(?:\.\d+)?|6|9|12|18|24|36)\s*(?:mm|millimeter|millimetre|millimeters|millimetres)\b/
         )
         if (mmMatch?.[1]) {
             return MediaIntentUtils.#mapMillimeterToken(mmMatch[1])
@@ -31,7 +31,7 @@ export class MediaIntentUtils {
     /**
      * Maps a parsed millimeter width token to a media id.
      * @param {string} token
-     * @returns {'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | ''}
+     * @returns {'W3_5' | 'W6' | 'W9' | 'W12' | 'W18' | 'W24' | 'W36' | ''}
      */
     static #mapMillimeterToken(token) {
         const value = String(token || '')
@@ -43,6 +43,7 @@ export class MediaIntentUtils {
         if (value === '12') return 'W12'
         if (value === '18') return 'W18'
         if (value === '24') return 'W24'
+        if (value === '36') return 'W36'
         return ''
     }
 

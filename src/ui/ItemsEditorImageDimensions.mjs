@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 André Fiedler
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Media, Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../PrinterMedia.mjs'
 import { ImageDimensionUtils } from '../ImageDimensionUtils.mjs'
 
 /** Decimal millimetre controls for the displayed image axes. */

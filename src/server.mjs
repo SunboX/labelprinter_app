@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url'
 import { config as loadDotEnv } from 'dotenv'
 import { AssistantBackendConfig } from './AssistantBackendConfig.mjs'
 import { AssistantToolChoiceUtils } from './AssistantToolChoiceUtils.mjs'
+import { OfflineAssets } from '../tools/OfflineAssets.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const projectRoot = join(__dirname, '..')
@@ -55,6 +56,13 @@ let docsCachePromise = null
 
 app.use(express.json({ limit: '8mb' }))
 app.use(applyWebMcpResponseHeaders)
+app.get('/offline-assets.js', async (_req, res, next) => {
+    try {
+        res.type('js').set('Cache-Control', 'no-cache').send(await OfflineAssets.build(true))
+    } catch (error) {
+        next(error)
+    }
+})
 app.use('/node_modules', express.static(join(projectRoot, 'node_modules')))
 app.use('/docs', express.static(join(projectRoot, 'docs')))
 app.use('/src', express.static(__dirname, staticAssetOptions))
@@ -321,7 +329,7 @@ function buildTools() {
                                         settings: {
                                             type: 'object',
                                             properties: {
-                                                backend: { type: 'string', enum: ['usb', 'ble', 'net'] },
+                                                backend: { type: 'string', enum: ['usb', 'ble', 'net', 'serial'] },
                                                 printer: { type: 'string' },
                                                 media: { type: 'string' },
                                                 resolution: { type: 'string' },

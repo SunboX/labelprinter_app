@@ -6,184 +6,117 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Printers, Setup, And Connections
 
-This document explains supported printer models, required setup, and the three connection methods (`WebUSB`, `WebBluetooth` and `Wi-Fi / LAN`).
+Choose **Backend** first, then select the model printed on your Brother P-touch. The list changes with the connection. Check the tape width and start with one label at `LOW` before sending a batch.
+
+The app includes **52 printer profiles**. The table describes what the app can send. Nine profiles are experimental because their command or head layout is inferred from related printers or driver reports. Automated tests exercise the command streams. The only previous network hardware test was with a PT-E550W running firmware 1.32. No physical printers were tested for this expansion.
 
 ## Supported Printer Models
 
-The app currently exposes these model classes in the UI:
+The IDs below omit the common `PT-` prefix and match saved projects exactly. The tape ranges include only the standard continuous widths 3.5, 6, 9, 12, 18, 24 and 36 mm. A 3.5 mm cassette reports 4 mm to the protocol.
 
-- `P700`
-- `P750W`
-- `E500`
-- `E550W`
-- `H500`
+| Model IDs | Tape (mm) | Cutter | LOW (dpi) | HIGH (dpi) |
+| --- | --- | --- | --- | --- |
+| `P300BT`, `1230PC` | 3.5–12 | Manual | 180 × 180 | — |
+| `D410`, `D450`, `D460BT`, `E310BT` | 3.5–18 | Manual | 180 × 180 | — |
+| `18N`, `18R` | 6–18 | Auto | 180 × 180 | — |
+| `1950`, `1960` **(experimental)** | 6–18 | Auto | 180 × 180 | — |
+| `2100`, `2110` **(experimental)** | 3.5–18 | Auto | 180 × 180 | — |
+| `1500PC`, `2420PC` | 6–24 | Manual | 180 × 180 | — |
+| `2300`, `2310`, `2450DX`, `2600`, `2610` | 6–24 | Auto | 180 × 180 | — |
+| `P700`, `P715eBT`, `D600`, `D610BT`, `E500`, `E720BT`, `H500`, `2430PC`, `2700`, `2710`, `2730` | 3.5–24 | Auto | 180 × 180 | — |
+| `P710BT`, `P750W`, `E510`, `E550W`, `E560BT` | 3.5–24 | Auto | 180 × 180 | 180 × 360 |
+| `3600`, `9200DX`, `9300PC`, `9600` | 6–36 | Auto | 360 × 360 | — |
+| `9500PC` | 6–36 | Auto | 360 × 360 | 360 × 720 |
+| `P910BT`, `E920BT`, `9700PC`, `9800PCN` | 3.5–36 | Auto | 360 × 360 | — |
+| `D800W`, `E800T`, `E800TK`, `E800W`, `E850TKW` **(experimental)** | 3.5–36 | Auto | 360 × 360 | — |
+| `P900`, `P900W`, `P950NW` | 3.5–36 | Auto | 360 × 360 | 360 × 720 |
 
-Select the model in the **Printer model** dropdown before printing.
+**Regional names and kits.** Select `P300BT` for CUBE, `P710BT` for CUBE Plus / P710BTH, `P715eBT` for Embellish ELITE and `P910BT` for CUBE Pro / XP. Use `P750W` for P750TDI or P750WSP, `18R` for 18RKT and `2450DX` for the 2450PC driver name. P900c, P900Wc and P950NWc share their respective profiles without the final c. For a kit such as E550WVP, E550WSP or H500LI, choose the model inside the kit.
+
+**Tape and cutting.** Use the tape mechanism on combination tape/tube machines. This list covers continuous label tape. Dedicated tube modes and die-cut labels need other media settings. For a manual cutter, wait for the printer to finish feeding and use the cutter on the device. Some printers also prompt for a cut between labels.
+
+**Resolution.** The first number describes the print head and the second describes the feed direction. Use laminated tape for `HIGH` on E510, E560BT, P900, P900W and P950NW. With a status channel the app checks that requirement before printing. For Wi-Fi / LAN check the cassette yourself. A dash means the app offers only `LOW` for that profile.
+
+**Project dimensions.** The app fits the existing editor grid to the selected printer's physical pins and feed rate. A 36 mm layout has 227 logical dots across the tape, mapping to 454 printable pins on the 560-pin heads. Scaling cannot add image detail. The preview and batch renderer compensate for unequal dot spacing to keep QR codes physically square. After changing models, check the preview and scan a sample before printing a full batch.
+
+![German printer profile and tape settings](./images/printer-profiles.png)
 
 ## Model/Backend Support Matrix
 
-The app exposes all listed models for USB and BLE. For Wi-Fi / LAN the **Printer model** list shows only the models with a network interface (`P750W`, `E550W`). Actual device compatibility still depends on hardware/firmware capabilities.
+| Backend | Profiles offered |
+| --- | --- |
+| WebUSB (USB) | 51 models, all except `P300BT` |
+| Bluetooth Classic (SPP) | `P300BT`, `P710BT`, `P715eBT`, `P910BT`, `D460BT`, `D610BT`, `E310BT`, `E560BT`, `E720BT`, `E920BT` |
+| Wi-Fi / LAN | `P750W`, `P900W`, `P950NW`, `D800W`, `E550W`, `E800W`, `E850TKW`, `9800PCN` |
+| WebBluetooth (BLE) | All 52 profiles through a compatible transparent BLE adapter with a status return channel |
 
-| Printer model (UI) | WebUSB (USB) | WebBluetooth (BLE) | Wi-Fi / LAN | Notes |
-| --- | --- | --- | --- | --- |
-| `P700` | Supported by app | Supported by app | No network interface | BLE requires correct GATT UUIDs and a BLE-capable target device/profile |
-| `P750W` | Supported by app | Supported by app | Not tested | BLE support depends on firmware/profile availability |
-| `E500` | Supported by app | Supported by app | No network interface | BLE support depends on firmware/profile availability |
-| `E550W` | Supported by app | Supported by app | Tested (firmware 1.32) | BLE support depends on firmware/profile availability |
-| `H500` | Supported by app | Supported by app | No network interface | BLE support depends on firmware/profile availability |
-
-Important:
-
-- The app does not ship model-specific BLE UUID presets.
-- You must provide valid UUID values for your exact BLE profile/device.
-- Network printing has its own browser requirements and limits, see [Connection Method 3](#connection-method-3-wi-fi--lan).
+The model list filters by connection. If you switch to a connection the current model cannot use, check the replacement model before printing. Incompatible widths and resolutions stay visible on existing projects so you can keep the layout. Choose a compatible setting or switch printers to clear the warning and print.
 
 ## Browser And Environment Requirements
 
-USB and BLE printing require browser device APIs:
+Use HTTPS or `http://localhost` with a browser that supports the selected device API. Click **Print** to open the browser's chooser. WebUSB, Web Bluetooth and Web Serial are separate APIs with different platform support.
 
-- `WebUSB` for USB-connected devices.
-- `WebBluetooth` for BLE devices.
-
-Requirements:
-
-- Secure context: `https://` or `http://localhost`.
-- Chromium-based browser with device API support.
-- User gesture for device selection (clicking **Print** triggers the permission flow).
-
-Wi-Fi / LAN printing needs no browser device API and no server component. It requires instead:
-
-- On an HTTPS page such as the hosted app: Chrome or Edge 142 or newer, and your permission for the page to reach devices on your local network. Other browsers block the request.
-- On a page opened from `localhost` (`npm start`): any current browser.
-- The computer and the printer in the same network.
+Wi-Fi / LAN printing needs the printer and your computer on the same network. On the hosted HTTPS app use Chrome or Edge 142 or newer and allow local network access. A local development server started with `npm start` can also send jobs from `localhost`.
 
 ## Connection Method 1: WebUSB (USB)
 
-Best for direct USB cable printing.
+1. Connect the printer using a USB data cable. On PT-1230PC and PT-2430PC select **E** mode. On models with Editor Lite, turn it off so the printer exposes a printing interface.
+2. Select **WebUSB (USB)** and the exact printer model.
+3. Click **Print**. Select the printer if the browser asks for a device.
 
-How to configure:
-
-1. Connect printer via USB.
-2. In the app, set **Backend** to `WebUSB (USB)`.
-3. Select the correct **Printer model**.
-4. Click **Print** and choose the printer in the browser dialog.
-
-Implementation detail:
-
-- Device request uses USB class filter `classCode: 7`.
-- After a device is granted once for this origin, later prints try `navigator.usb.getDevices()` first and reconnect without showing the chooser when selection is unambiguous (remembered device match or exactly one granted device).
-- If no granted device is available or selection is ambiguous, the browser chooser is shown again.
+The chooser filters for USB printer class 7. The app can reconnect to a previously granted device if it can identify a single match. It checks known P-touch product names against the selected profile, including shared hardware names. Check the selection yourself when using a generic adapter.
 
 ## Connection Method 2: WebBluetooth (BLE)
 
-Use for BLE-capable devices/adapters.
+Use this backend for an adapter that forwards raster data to the printer and returns its status. For a printer with Bluetooth Classic, use the [SPP instructions](#connection-method-4-bluetooth-classic-spp).
 
-How to configure:
-
-1. Power on printer and enable Bluetooth pairing/advertising.
-2. In the app, set **Backend** to `WebBluetooth (BLE)`.
-3. Fill BLE fields:
-   - `Service UUID` (required)
-   - `Write characteristic UUID` (required)
-   - `Notify characteristic UUID` (optional, but commonly needed)
-   - `Name prefix` (optional filter, e.g. `PT-`)
-4. Select the correct **Printer model**.
-5. Click **Print** and select the BLE device in the browser dialog.
-
-Important:
-
-- The default BLE UUID values in the UI are placeholders and must be replaced with values for your target device/profile.
-- If service/write UUIDs are wrong or missing, connection will fail.
+1. Switch on the adapter and enable advertising.
+2. Choose **WebBluetooth (BLE)** and the connected printer model.
+3. Replace the placeholder service and write UUIDs with the GATT UUIDs for your adapter. Configure its notification characteristic for status replies. Clear the optional name prefix if your adapter uses a different name.
+4. Click **Print** and select the adapter.
 
 ## Connection Method 3: Wi-Fi / LAN
 
-Use for printers with a network interface, such as the PT-E550W. No cable, driver or server is needed: the print job goes straight from the browser to the printer.
+Use this backend for a printer with an accessible raw print port. The job goes directly from the browser to the printer over Wi-Fi or Ethernet.
 
-How it works:
+The browser sends the job as the body of an HTTP request to the printer's raw print port (TCP `9100`). The PT-E550W ignored the HTTP headers during the earlier test. Other firmware may reject them. Both the hosted app and a local `npm start` send the job without a proxy.
 
-- A web page cannot open a raw network connection, but it can send an HTTP request. The app sends the print job as the body of a request to the printer's raw print port (TCP `9100`). The printer ignores the HTTP header lines and prints the job.
-- Nothing runs on a server for this. It works the same on the hosted app and on a local `npm start`.
-
-How to configure:
-
-1. Connect the printer to your Wi-Fi (infrastructure mode). The computer must be in the same network.
-2. Find the printer's IP address: in the printer's network settings, in your router's device list, or on a printed network configuration page.
-3. Set **Backend** to `Wi-Fi / LAN` and enter the address into **Printer address** in the **Network** section. A host name works too, for example the printer's `BRW….local` name.
-   - **Printer model** now lists only the models with a network interface. If another model was selected, the app switches to the model you used last over the network, or to `E550W`. The app cannot ask a network printer which model it is; `P750W` and `E550W` are driven the same way.
-4. The app checks whether a device answers at that address. On an HTTPS page the browser now asks whether the page may connect to devices on your local network: choose **Allow**.
-5. Click **Print**. Before the first job for a printer, and whenever a label needs another tape width than the last job sent to that printer, the app asks whether the matching tape is loaded.
-
-Tape check:
-
-- Over Wi-Fi the app cannot read which tape is loaded (USB and BLE can). It therefore remembers the tape width of the last job per printer address and asks before it sends a job for another width.
-- The printer checks the tape itself: every job states the tape width it was made for. With another width loaded the printer prints nothing and shows a message on its display (on a German PT-E550W: "Bandkassette gewechselt!").
-- That message has to be confirmed on the printer. A job sent in the meantime is printed after the confirmation.
-- The app does not learn about a refused job. Its status line therefore names the tape width the job was sent for and points to the printer display.
+1. Connect both devices to the same network. If connecting directly to the printer's Wi-Fi, [prepare the editor offline](./getting-started.md#using-the-editor-offline) before switching networks.
+2. Find the IP address in the printer's network settings, your router's device list or a printed network configuration page.
+3. Choose **Wi-Fi / LAN** and enter the address under **Network**. A host name such as the printer's `BRW….local` name also works.
+4. Check **Printer model**. If the preceding selection cannot use the network, the app selects the last network model or `E550W`. The browser cannot identify the device at that address.
+5. The app checks whether a device answers. If the browser requests permission to access your local network, choose **Allow** for a trusted printer.
+6. Click **Print**. Confirm the tape before the first job and whenever the width changes. The browser remembers the address and last job width locally. Project files and share links omit the address.
 
 ![Printer, Media and Network sections with Wi-Fi / LAN selected](./images/network-printing-section.png)
 
-*Screenshot of the app (English interface) with backend `Wi-Fi / LAN`, taken on 2026-12-15 from a local development server. The printer address is a sample value.*
+*Earlier English interface with a sample printer address.*
 
-What the Network section offers:
+### Checking A Network Job
 
-- **Check connection**: tests again whether a device answers at the address.
-- **Open printer web page**: opens the printer's built-in web page in a new tab. It shows the device state and the loaded tape.
-- The address is remembered in this browser. It is not written into saved or shared projects.
+**Check connection** repeats the reachability test. **Open printer web page** opens the printer's own interface in a new tab if the model provides one. The connection check alone cannot confirm the printer's identity, installed cassette or readiness.
 
-Limits of this connection method:
+**"Print job sent" confirms handover only.** Check the device for a label or error. On the tested PT-E550W a width mismatch stopped printing and displayed "Bandkassette gewechselt!" in German. Clear the message on the printer. A job sent while the message is displayed may print after confirmation. The app queues a second job while the first connection is active.
 
-- **No feedback from the printer.** The app cannot read the loaded tape, the printer state or errors. A wrong tape width, an empty cassette or an open cover shows on the printer only. See *Tape check* above for what the app does instead.
-  - The printer does publish this information: over SNMP, on its built-in web page and over WSD. A web page can reach none of them. SNMP uses UDP, which pages cannot send; the printer's web server sends no CORS headers, so its answers stay unreadable for a page; and the print port never answers at all. The details are in the toolkit's [network interface reference](https://github.com/SunboX/labelprinterkit/blob/main/docs/network-interface.md).
-  - Programs outside the browser can read it: the toolkit's Node.js part (`labelprinterkit/node`) returns state, loaded tape, counters and network details.
-- **No printer search, no model detection.** Finding printers and reading their model, serial number or firmware version needs SNMP, which a web page cannot use; the printer's own web page shows these details but does not let other pages read them. The address has to be entered once.
-- **"Print job sent" means handed over, not printed.** The printer never answers, so the app treats a connection that the printer has taken as success.
-- **One job at a time.** The printer serves a single connection. The app keeps the connection for the time the label needs to print and then closes it; a second print started in the meantime waits for that.
-- **Browser support.** On HTTPS pages only Chrome and Edge 142 or newer can do this, after the local network permission was granted. Firefox and Safari block the request.
-- Only the PT-E550W (firmware 1.32) has been tested on real hardware.
+The browser cannot discover printers or read status through this transport. The PT-E550W exposes status through SNMP, its web page and WSD, but the browser cannot send SNMP broadcasts or read the printer's cross-origin responses. See the toolkit's [network interface reference](https://github.com/SunboX/labelprinterkit/blob/main/docs/network-interface.md) for the tested device and Node.js alternatives.
 
-## Printer/Media Settings In The Left Panel
+## Connection Method 4: Bluetooth Classic (SPP)
 
-These settings affect generated print data:
+1. Pair the printer in your computer's Bluetooth settings. Close any other app using its serial connection.
+2. Open the app in a desktop browser supporting [Web Serial over Bluetooth RFCOMM](https://developer.chrome.com/blog/serial-over-bluetooth/), such as desktop Chrome 117 or newer.
+3. Choose **Bluetooth Classic (SPP)** and your model. The PT-P300BT uses this connection directly.
+4. Click **Print** and choose the paired printer in the serial port dialog. The app requests the Bluetooth Serial Port Profile and releases the port after the job. The BLE fields do not apply.
 
-- **Backend**: connection method (`WebUSB`, `WebBluetooth` or `Wi-Fi / LAN`).
-- **Printer model**: protocol shim class used for print output.
-- **Width**: tape/media width profile (`W*` media IDs).
-- **Resolution**: raster resolution profile.
-- **Orientation**: horizontal/vertical layout direction.
-- **Media length (mm)**:
-  - empty = auto length from content/items
-  - value set = fixed length override in millimeters
+![German Bluetooth Classic settings](./images/printer-bluetooth.png)
 
-## Typical Print Flow
+## Printing A Batch
 
-1. Choose backend and model.
-2. Configure media settings.
-3. For BLE: enter UUIDs/prefix. For Wi-Fi / LAN: enter the printer address in the Network section.
-4. Build label content.
-5. Click **Print**.
-6. Approve the browser prompt (device chooser for USB and BLE, local network access for Wi-Fi / LAN).
+Each parameter row produces one label. The app asks for confirmation above ten labels unless the project URL disables that prompt. Keep the printer connected until the last label finishes. For connection, media and permission issues, see [Troubleshooting](./troubleshooting.md).
 
-If parameter rows are loaded, the app prints one label per row and may ask for confirmation if more than 10 labels are queued (unless disabled via URL flags).
+## Protocol References
 
-## Troubleshooting
+Brother publishes raster references for [PT-H500/P700/E500](https://download.brother.com/welcome/docp000771/cv_pth500p700e500_eng_raster_111.pdf), [PT-E550W/P750W/P710BT](https://download.brother.com/welcome/docp100064/cv_pte550wp750wp710bt_eng_raster_102.pdf), [PT-E310BT/E510/E560BT](https://download.brother.com/welcome/docp100901/cv_pte3e5_eng_raster_100.pdf) and the [PT-P900 family](https://download.brother.com/welcome/docp100407/cv_ptp900_eng_raster_102.pdf). The [development map](https://www.brother.com/pub/dev/pdf/label_printer_dev_map.pdf) identifies available command sets for older devices.
 
-- **No device dialog appears**:
-  - Ensure secure context (`localhost`/HTTPS).
-  - Retry via explicit button click (user gesture).
-- **USB device not listed**:
-  - Check cable/driver/device mode.
-  - Ensure printer exposes a compatible USB interface.
-- **BLE device not listed**:
-  - Verify printer is advertising/pairable.
-  - Check `Name prefix` filter is not too restrictive.
-  - Confirm correct `Service UUID`.
-- **BLE connect/write fails**:
-  - Verify service/write/notify characteristic UUIDs.
-  - Remove optional notify UUID temporarily for diagnostics.
-- **Network printer cannot be reached**:
-  - Check the address with **Check connection** and open the printer web page from the Network section.
-  - Check that computer and printer are in the same network and that the printer has not switched itself off.
-  - On an HTTPS page use Chrome or Edge 142 or newer and allow local network access for the page.
-- **Network print job sent but nothing printed**:
-  - Look at the printer display: it reports a wrong tape, an empty cassette or an open cover itself. Confirm the message on the printer.
-  - Compare the loaded tape with the **Width** setting.
+For the professional models see the archived [PT-9500PC CBP raster reference](https://archive.stecman.co.nz/files/datasheets/P-Touch-Cube/Brother-PT-9500PC-CBP-Raster-Mode-Command-Reference.pdf), Brother's [PT-9700PC/9800PCN ESC/P reference](https://download.brother.com/welcome/docp000584/cv_pt9700_eng_escp_103.pdf) for mode selection and the [rasterprynt implementation](https://github.com/boxine/rasterprynt/blob/master/rasterprynt/__init__.py).
+
+Additional evidence for legacy, desktop and CUBE command variants comes from [ptouch-print](https://git.familie-radermacher.ch/linux/ptouch-print.git/plain/src/libptouch.c), the [P-touch CUPS driver](https://github.com/philpem/printer-driver-ptouch/blob/master/rastertoptch.c#L198-L260) and the [PT-P300BT implementation](https://github.com/Ircama/PT-P300BT).

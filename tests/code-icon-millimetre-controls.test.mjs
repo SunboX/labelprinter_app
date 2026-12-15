@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { it } from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { Media, Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../src/PrinterMedia.mjs'
 import { ItemsEditorBarcodeSupport } from '../src/ui/ItemsEditorBarcodeSupport.mjs'
 import { ItemsEditorIconSupport } from '../src/ui/ItemsEditorIconSupport.mjs'
 import { ItemsEditorGeometrySupport } from '../src/ui/ItemsEditorGeometrySupport.mjs'
@@ -172,13 +173,15 @@ it('keeps fractional QR geometry consistent between preview and batch-print work
     const source = readFileSync('src/workers/PrintPageWorker.mjs', 'utf8')
     const workerClamp = runInNewContext(`${source}\nclampQrSizeToLabel`, {})
     for (const resolution of ['LOW', 'HIGH']) {
-        for (const mediaLengthMm of [null, 5]) {
-            const state = { resolution, media: 'W24', mediaLengthMm }
-            for (const size of [(2.5 * 180) / 25.4, (2.6 * 180) / 25.4, 999]) {
-                assert.equal(
-                    workerClamp({ ...state, resolution: Resolution[resolution], media: Media.W24 }, size),
-                    QrSizeUtils.clampQrSizeToLabel(state, size)
-                )
+        for (const media of [Media.W24, Media.W36]) {
+            for (const mediaLengthMm of [null, 5]) {
+                const state = { resolution, media: media.id, mediaLengthMm }
+                for (const size of [(2.5 * 180) / 25.4, (2.6 * 180) / 25.4, 999]) {
+                    assert.equal(
+                        workerClamp({ ...state, resolution: Resolution[resolution], media }, size),
+                        QrSizeUtils.clampQrSizeToLabel(state, size)
+                    )
+                }
             }
         }
     }

@@ -60,6 +60,20 @@ describe('SEO route serving', () => {
         assert.equal(response.headers.get('origin-trial'), null)
     })
 
+    it('serves the installable app and generates the local asset list without a build step', async () => {
+        const manifest = await fetch(`${baseUrl}/app.webmanifest`)
+        assert.equal((await manifest.json()).start_url, '/')
+        const worker = await fetch(`${baseUrl}/service-worker.js`)
+        assert.equal(worker.status, 200)
+        assert.match(worker.headers.get('content-type'), /javascript/)
+        const inventory = await fetch(`${baseUrl}/offline-assets.js`)
+        assert.match(inventory.headers.get('content-type'), /javascript/)
+        assert.equal(inventory.headers.get('cache-control'), 'no-cache')
+        const script = await inventory.text()
+        assert.match(script, /"development": true/)
+        assert.match(script, /"\/main\.mjs": "sha256-/)
+    })
+
     it('serves a WebMCP origin-trial token when configured', async () => {
         const port = await findFreePort()
         const url = `http://127.0.0.1:${port}/`

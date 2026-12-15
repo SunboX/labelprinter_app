@@ -24,9 +24,11 @@ This repository is the label printer application (editor/UI) and references `lab
 
 ## Deployment And Caching
 
-- The app is served as unbundled ES modules with stable file names; there is no build step and no file name hashing.
-- `src/.htaccess` therefore sends `Cache-Control: no-cache` for `.html`, `.mjs`, `.js`, `.css`, `.json` and `.md` files (including `node_modules/`). Browsers keep their copy but revalidate it on every load, so a deployment takes effect with the next page load and files of two versions are never mixed.
-- The deploy workflow uploads `node_modules/` before the app code, because new app code may need new exports of a dependency.
+- The app uses unbundled ES modules with stable file names. `src/.htaccess` requests HTTP revalidation for HTML, scripts, styles, JSON, Markdown and the web app manifest. The local server serves the same website at `/` and `/src/`.
+- The FTP workflow runs `npm ci --omit=dev` and `npm run build:offline` before uploading the site. `tools/OfflineAssets.mjs` generates `src/offline-assets.js` with the app version and a SHA-256 digest for each browser asset. Include new runtime directories or vendor entry points in this list. Upload changed dependencies to `/node_modules/` before publishing the contents of `src/` at the site root.
+- `src/service-worker.js` imports the generated list and caches each URL under its content digest. An install downloads missing revisions in batches and verifies their integrity. An incomplete update leaves the last working version active. Activation waits for open editors to close before deleting obsolete revisions.
+- On the hosted site the worker serves the active release from Cache Storage. The development server generates the list on demand and the worker tries the local server first so source edits are visible. Only known editor navigations reuse cached HTML for query links. All other query URLs, third-party services, API traffic and printer requests bypass this logic.
+- `src/ui/OfflineSupport.mjs` updates the header after the worker verifies its cache. The worker supplies the cached app version for the footer and project files. On the first visit a background metadata request can supply the version while the cache fills.
 
 ## Worker Architecture
 
@@ -68,6 +70,16 @@ This repository is the label printer application (editor/UI) and references `lab
 - `src/assets/icons/icon-manifest.mjs` defines icon metadata (`file`, `id`, `category`, `label`).
 - `src/IconLibraryUtils.mjs` validates SVG root metadata (`id`, `category`, `label`) on first use.
 - Invalid icons are skipped with console warnings, and icon ids fall back to the default catalog icon.
+
+## Printer Profiles And Raster Output
+
+1. `src/PrinterCatalog.mjs` defines stable model IDs, variants, transport support, tape limits, resolution and driver selection. `ConnectionSettingsPanel` uses that catalog to populate and filter the controls. `PrintController` checks the same constraints before connecting.
+2. `src/PrinterMedia.mjs` preserves the toolkit's existing cassette objects and adds `W36`. Projects use logical editor dots. `PrinterCatalog.getCanvasDpi()` accounts for the head geometry and feed direction. `QrSizeUtils.getPrintScale()` compensates for unequal dot spacing in both the preview and the print worker.
+3. `src/AppRuntimeConfig.mjs` wraps the catalog drivers with `MediaWidthCompatiblePrinterFactory`. The toolkit provides job, page, status and compression primitives. P700, H500 and E500 use its existing printer classes, and P750W and E550W keep its normal-resolution path.
+4. `src/PTouchRasterPrinter.mjs` handles model-specific initialization, print information, cutting, page termination and status replies. `src/PTouchRasterPage.mjs` fits each page to a 112-, 128-, 384- or 560-pin head and produces raw or PackBits raster lines. The 560-pin family uses an offset print area. A larger wire raster retains the source image's detail.
+5. The toolkit supplies WebUSB, Web Bluetooth and browser network transports. `src/BluetoothSerialBackend.mjs` requests a paired Bluetooth Classic SPP port before rendering, buffers fragmented replies and releases the port after each job. Network printing has no status return channel.
+
+See [printer profiles and reference material](./printers-and-connections.md) for per-model capabilities and hardware verification limits.
 
 ## External Library
 

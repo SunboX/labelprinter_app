@@ -142,7 +142,7 @@ function createPrinterUsbConfigurations() {
 
 /**
  * Creates a fake USB device object.
- * @param {{ vendorId?: number, productId?: number, serialNumber?: string | null, configurations?: Array<object> }} [overrides={}]
+ * @param {{ vendorId?: number, productId?: number, productName?: string, serialNumber?: string | null, configurations?: Array<object> }} [overrides={}]
  * @returns {{ vendorId: number, productId: number, serialNumber: string | null, configurations: Array<object> }}
  */
 function createUsbDevice(overrides = {}) {
@@ -243,6 +243,57 @@ afterEach(() => {
 })
 
 describe('print-controller usb reconnect', () => {
+    it('does not silently reconnect a different P-touch model after switching printers', async () => {
+        const previous = { ...createUsbDevice({ serialNumber: 'OTHER' }), productName: 'Brother PT-P900W' }
+        const current = { ...createUsbDevice({ serialNumber: 'CURRENT' }), productName: 'Brother PT-P700' }
+        installLocalStorage(createMemoryStorage({ [WEBUSB_DEVICE_STORAGE_KEY]: serializeUsbIdentity(previous) }))
+        installNavigatorUsb(async () => [previous, current])
+        WebUSBBackend.prototype.open = async function openStub() {}
+        WebUSBBackend.requestDevice = async () => {
+            throw new Error('Exactly one granted device matches the model')
+        }
+        const { controller } = createControllerHarness()
+        await controller.print()
+        assert.equal(RecordingPrinter.backend?.device, current)
+    })
+
+    it('opens the chooser if the only remembered printer is a different P-touch model', async () => {
+        const previous = createUsbDevice({ serialNumber: 'OTHER', productName: 'Brother PT-P900W' })
+        const current = createUsbDevice({ serialNumber: 'NEW', productName: 'Brother PT-P700' })
+        const storage = createMemoryStorage({ [WEBUSB_DEVICE_STORAGE_KEY]: serializeUsbIdentity(previous) })
+        installLocalStorage(storage)
+        installNavigatorUsb(async () => [previous])
+        const opened = []
+        WebUSBBackend.prototype.open = async function openStub() {
+            opened.push(this.device)
+        }
+        WebUSBBackend.requestDevice = async () => ({ device: current })
+
+        const { controller } = createControllerHarness()
+        await controller.print()
+        assert.deepEqual(opened, [])
+        assert.equal(RecordingPrinter.backend?.device, current)
+        assert.equal(storage.getItem(WEBUSB_DEVICE_STORAGE_KEY), serializeUsbIdentity(current))
+    })
+
+    it('releases a mismatching chooser device without printing or overwriting the remembered identity', async (t) => {
+        t.mock.method(console, 'error', () => {})
+        const previous = serializeUsbIdentity(createUsbDevice({ serialNumber: 'OLD' }))
+        const storage = createMemoryStorage({ [WEBUSB_DEVICE_STORAGE_KEY]: previous })
+        installLocalStorage(storage)
+        installNavigatorUsb(async () => [])
+        const close = t.mock.fn(async () => {})
+        WebUSBBackend.requestDevice = async () => ({ device: createUsbDevice({ productName: 'Brother PT-P900W' }), close })
+
+        const { controller, els, statuses } = createControllerHarness()
+        await controller.print()
+        assert.equal(RecordingPrinter.backend, null)
+        assert.equal(close.mock.callCount(), 1)
+        assert.equal(storage.getItem(WEBUSB_DEVICE_STORAGE_KEY), previous)
+        assert.deepEqual(statuses.at(-1), { text: 'print.usbModelMismatch', type: 'error' })
+        assert.equal(els.print.disabled, false)
+    })
+
     it('reuses remembered granted usb device without chooser', async () => {
         const rememberedDevice = createUsbDevice({ serialNumber: 'REM-1' })
         const storage = createMemoryStorage({

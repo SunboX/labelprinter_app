@@ -34,6 +34,9 @@ describe('static file caching on production', () => {
         const block = await readCacheBlock()
         const revalidated = [
             'index.html',
+            'app.webmanifest',
+            'service-worker.js',
+            'offline-assets.js',
             'main.mjs',
             'ui/PrintController.mjs',
             'node_modules/labelprinterkit-web/src/index.mjs',

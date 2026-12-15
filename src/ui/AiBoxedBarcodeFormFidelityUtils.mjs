@@ -6,7 +6,7 @@ import { AiRebuildPlacementHeuristics } from './AiRebuildPlacementHeuristics.mjs
 import { AiRebuildPostProcessUtils } from './AiRebuildPostProcessUtils.mjs'
 import { AiBoxedBarcodeGeometryUtils } from './AiBoxedBarcodeGeometryUtils.mjs'
 import { AiBoxedBarcodeHeaderLayoutUtils } from './AiBoxedBarcodeHeaderLayoutUtils.mjs'
-import { Media } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../PrinterMedia.mjs'
 
 /**
  * Boxed barcode reconstruction helpers for table-like reference labels.

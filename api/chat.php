@@ -919,7 +919,7 @@ $tools = [[
                                 'settings' => [
                                     'type' => 'object',
                                     'properties' => [
-                                        'backend' => ['type' => 'string', 'enum' => ['usb', 'ble', 'net']],
+                                        'backend' => ['type' => 'string', 'enum' => ['usb', 'ble', 'net', 'serial']],
                                         'printer' => ['type' => 'string'],
                                         'media' => ['type' => 'string'],
                                         'resolution' => ['type' => 'string'],

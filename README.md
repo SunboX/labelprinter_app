@@ -19,8 +19,24 @@ This repository now contains the application layer only:
 - Static app shell in `src/index.html`
 - Local dev server in `src/server.mjs`
 
-The printer protocol and backend implementation are consumed from:
-- `git@github.com:SunboX/labelprinterkit.git`
+The app combines the [labelprinterkit](https://github.com/SunboX/labelprinterkit) job, status and transport APIs with model-specific Brother P-touch raster profiles.
+
+## Offline Use
+
+Open the website once with internet access and wait for **Available offline** under the app name. You can then join a printer's Wi-Fi and reopen the same address in the same browser profile. Installation through the browser menu is optional. See [getting started](./docs/getting-started.md#using-the-editor-offline) for setup and limitations.
+
+## Printer Support
+
+Choose a connection and model in the [printer guide](./docs/printers-and-connections.md). The app includes 52 profiles for continuous tape from 3.5 to 36 mm, depending on the printer. Nine profiles are experimental. The new profiles have automated tests only. A previous hardware test verified Wi-Fi printing on the PT-E550W with firmware 1.32.
+
+| Connection | Available profiles |
+| --- | --- |
+| WebUSB | 51, all except the PT-P300BT |
+| Bluetooth Classic (SPP) via Web Serial | 10, including the PT-P300BT |
+| Wi-Fi / LAN | 8 |
+| WebBluetooth (BLE) | All 52 via a compatible transparent adapter |
+
+Pair Bluetooth Classic printers in the computer's Bluetooth settings before printing. For each profile the app checks the selected tape and resolution before sending the job.
 
 ## Parameters And Batch Printing
 
@@ -86,6 +102,8 @@ Open:
 
 - `http://localhost:3000/`
 
+For static hosting, run `npm run build:offline` after installing the production dependencies and before uploading `src/` to the site root. The FTP workflow does this automatically. The local server generates the list on demand.
+
 ## Test
 
 ```bash
@@ -127,5 +145,5 @@ Copyright, license, attribution, and source-origin notices must be preserved as 
 - Preview/print raster hotspots (image, icon, QR, barcode) use workers when available and fall back to in-thread rendering per request on failure.
 - Multi-row print jobs use a print-page worker pool when snapshot constraints are met; unsupported layouts fall back page-by-page to the existing sequential renderer.
 - Spreadsheet parsing and large parameter validation/preview computations use workers when available, with unchanged user-facing error messaging.
-- Device access (WebUSB/WebBluetooth) still requires a user gesture and secure context (`localhost` or HTTPS).
+- Use HTTPS or `localhost` and click **Print** to request a WebUSB, Web Bluetooth or Web Serial device.
 - Wi-Fi/LAN printers (for example PT-E550W) are printed to straight from the browser, without a server component, so this also works on static/PHP hosting. On HTTPS it needs Chrome or Edge 142 or newer and the user's permission for local network access. See `docs/printers-and-connections.md`.

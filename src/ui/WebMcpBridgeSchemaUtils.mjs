@@ -7,7 +7,7 @@
  */
 export class WebMcpBridgeSchemaUtils {
     static #locales = Object.freeze(['en', 'de'])
-    static #backends = Object.freeze(['usb', 'ble', 'net'])
+    static #backends = Object.freeze(['usb', 'ble', 'net', 'serial'])
     static #orientations = Object.freeze(['horizontal', 'vertical'])
     static #extendedActionNames = Object.freeze([
         'set_zoom',

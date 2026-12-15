@@ -214,6 +214,26 @@ afterEach(() => {
 })
 
 describe('print-controller printer status errors', () => {
+    for (const [code, key] of [
+        ['PRINTER_STATUS_TIMEOUT', 'print.printerStatusTimeout'],
+        ['PRINTER_NOT_READY', 'print.printerNotReady'],
+        ['HIGH_REQUIRES_LAMINATED_TAPE', 'print.highRequiresLaminatedTape']
+    ]) {
+        it(`localizes the ${code} printer error`, async (t) => {
+            t.mock.method(console, 'error', () => {})
+            installNavigatorUsb(async () => [])
+            const backend = new FakeStatusBackend([])
+            backend.getStatus = async () => {
+                throw Object.assign(new Error('Raw printer error'), { code })
+            }
+            WebUSBBackend.requestDevice = async () => backend
+
+            const { controller, statusUpdates } = createControllerHarness({ translate: (id) => `localized ${id}` })
+            await controller.print()
+            assert.deepEqual(statusUpdates.at(-1), { text: `localized ${key}`, type: 'error' })
+        })
+    }
+
     it('surfaces pre-flight NO_MEDIA errors as user-facing status messages', async () => {
         installNavigatorUsb(async () => [])
         const backend = new FakeStatusBackend([

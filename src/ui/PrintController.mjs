@@ -5,13 +5,15 @@
 import {
     Job,
     Label,
-    Media,
-    P700,
     Resolution,
     WebBluetoothBackend,
     WebNetworkBackend,
     WebUSBBackend
 } from 'labelprinterkit-web/src/index.mjs'
+import { BluetoothSerialBackend } from '../BluetoothSerialBackend.mjs'
+import { PrinterCatalog } from '../PrinterCatalog.mjs'
+import { QrSizeUtils } from '../QrSizeUtils.mjs'
+import { Media } from '../PrinterMedia.mjs'
 import { NetworkPrinterMessageUtils } from '../NetworkPrinterMessageUtils.mjs'
 import { NetworkPrinterPreferences } from '../NetworkPrinterPreferences.mjs'
 
@@ -58,6 +60,18 @@ export class PrintController {
         const normalizedValueMaps =
             Array.isArray(parameterValueMaps) && parameterValueMaps.length ? parameterValueMaps : [{}]
 
+        const { printer: printerId, backend: mode, media: mediaId, resolution = 'LOW' } = this.state
+        const PrinterClass = this.printerMap[printerId]
+        if (
+            !PrinterClass ||
+            !PrinterCatalog.supportsBackend(printerId, mode) ||
+            !PrinterCatalog.supportsMedia(printerId, mediaId) ||
+            !PrinterCatalog.supportsResolution(printerId, resolution)
+        ) {
+            this.setStatus(this.translate('print.incompatibleSettings', { printer: printerId }), 'error')
+            return
+        }
+
         this.setStatus(
             normalizedValueMaps.length > 1
                 ? this.translate('print.renderingMany', { count: normalizedValueMaps.length })
@@ -65,19 +79,35 @@ export class PrintController {
             'info'
         )
         this.els.print.disabled = true
+        let serialBackend
         try {
+            // The serial chooser needs the print gesture, which may expire during batch rendering.
+            if (mode === 'serial') {
+                this.setStatus(this.#describeConnectStep(), 'info')
+                serialBackend = await BluetoothSerialBackend.requestDevice(this.translate)
+            }
             const { pages, media } = await this.#buildPrintPages(normalizedValueMaps)
-            const fallbackMedia = this.#resolveCanonicalJobMedia(Media[this.state.media]) || Media.W24
-            const job = new Job(media || fallbackMedia)
+            if (
+                mode !== this.state.backend ||
+                printerId !== this.state.printer ||
+                mediaId !== this.state.media ||
+                resolution !== (this.state.resolution ?? 'LOW') ||
+                (media && media.id !== mediaId)
+            ) {
+                this.setStatus(this.translate('print.incompatibleSettings', { printer: printerId }), 'error')
+                return
+            }
+            const job = new Job(media || Media[mediaId], { resolution: Resolution[resolution] })
             pages.forEach((page) => job.addPage(page))
 
             if (!this.#confirmNetworkTape(job)) {
                 this.setStatus(this.translate('print.networkTapeCanceled'), 'info')
                 return
             }
-            this.setStatus(this.#describeConnectStep(), 'info')
-            const backend = await this.#connectBackend()
-            const PrinterClass = this.printerMap[this.state.printer] || P700
+            if (!serialBackend) {
+                this.setStatus(this.#describeConnectStep(), 'info')
+            }
+            const backend = serialBackend || await this.#connectBackend()
             const printer = new PrinterClass(backend)
             await printer.print(job)
             this.setStatus(this.#describeSentStep(normalizedValueMaps.length, job), 'success')
@@ -85,6 +115,7 @@ export class PrintController {
             console.error(err)
             this.setStatus(this.#formatPrintError(err) || err?.message || this.translate('print.failed'), 'error')
         } finally {
+            await serialBackend?.close()
             this.els.print.disabled = false
         }
     }
@@ -95,8 +126,15 @@ export class PrintController {
      * @returns {string | null}
      */
     #formatPrintError(error) {
-        if (error?.code === 'MEDIA_MISMATCH') {
-            return this.#formatMediaMismatchError(error?.details)
+        switch (error?.code) {
+            case 'MEDIA_MISMATCH':
+                return this.#formatMediaMismatchError(error.details)
+            case 'PRINTER_STATUS_TIMEOUT':
+                return this.translate('print.printerStatusTimeout')
+            case 'PRINTER_NOT_READY':
+                return this.translate('print.printerNotReady')
+            case 'HIGH_REQUIRES_LAMINATED_TAPE':
+                return this.translate('print.highRequiresLaminatedTape')
         }
         if (NetworkPrinterMessageUtils.isNetworkError(error)) {
             return NetworkPrinterMessageUtils.describeError(error, this.translate, this.#resolveNetworkHost())
@@ -112,7 +150,7 @@ export class PrintController {
         if (this.state.backend === 'net') {
             return this.translate('print.networkSending', { host: this.#resolveNetworkHost() })
         }
-        return this.translate('print.requestingDevice', { backend: this.state.backend.toUpperCase() })
+        return this.translate('print.requestingDevice', { backend: this.state.backend === 'serial' ? 'Bluetooth' : this.state.backend.toUpperCase() })
     }
 
     /**
@@ -318,6 +356,7 @@ export class PrintController {
         return {
             media: { ...media },
             resolution: { ...resolution },
+            qrScale: QrSizeUtils.getPrintScale(this.state),
             orientation: this.state.orientation === 'vertical' ? 'vertical' : 'horizontal',
             mediaLengthMm: Number.isFinite(Number(this.state.mediaLengthMm)) ? Number(this.state.mediaLengthMm) : null,
             items: Array.isArray(this.state.items) ? this.state.items.map((item) => ({ ...item })) : [],
@@ -402,22 +441,19 @@ export class PrintController {
      * @returns {Promise<object>}
      */
     async #connectUsbBackend() {
-        const reconnectResult = await this.#tryReconnectUsbGrantedDevice()
-        if (reconnectResult) {
-            this.#writeStoredUsbIdentity(reconnectResult.device)
-            return reconnectResult.backend
-        }
-
-        const chooserResult = await this.#requestUsbDeviceFromChooser()
-        this.#writeStoredUsbIdentity(chooserResult.device)
-        return chooserResult.backend
+        // Both paths must agree with the driver chosen for this job, even while the chooser is open.
+        const printerId = this.state.printer
+        const result = (await this.#tryReconnectUsbGrantedDevice(printerId)) ?? (await this.#requestUsbDeviceFromChooser(printerId))
+        this.#writeStoredUsbIdentity(result.device)
+        return result.backend
     }
 
     /**
      * Attempts to reconnect using previously granted WebUSB devices.
+     * @param {string} printerId
      * @returns {Promise<{ backend: object, device: object } | null>}
      */
-    async #tryReconnectUsbGrantedDevice() {
+    async #tryReconnectUsbGrantedDevice(printerId) {
         const usbApi = this.#getNavigatorUsb()
         if (!usbApi || typeof usbApi.getDevices !== 'function') {
             return null
@@ -435,7 +471,9 @@ export class PrintController {
         }
 
         const storedIdentity = this.#readStoredUsbIdentity()
-        const candidate = this.#selectGrantedUsbCandidate(grantedDevices, storedIdentity)
+        // Exclude known mismatches before preferring a remembered USB identity.
+        const matchingDevices = grantedDevices.filter((device) => PrinterCatalog.matchesUsbModel(printerId, device?.productName))
+        const candidate = this.#selectGrantedUsbCandidate(matchingDevices, storedIdentity)
         if (!candidate) {
             return null
         }
@@ -448,16 +486,26 @@ export class PrintController {
             if (matchedStoredIdentity) {
                 this.#clearStoredUsbIdentity()
             }
-            return this.#requestUsbDeviceFromChooser()
+            return null
         }
     }
 
     /**
      * Requests a USB device via browser chooser.
+     * @param {string} printerId
      * @returns {Promise<{ backend: object, device: object | null }>}
      */
-    async #requestUsbDeviceFromChooser() {
+    async #requestUsbDeviceFromChooser(printerId) {
         const backend = await WebUSBBackend.requestDevice({ filters: WEBUSB_REQUEST_FILTERS })
+        if (!PrinterCatalog.matchesUsbModel(printerId, backend?.device?.productName)) {
+            // The toolkit already claimed this interface in requestDevice().
+            try {
+                await backend.close?.()
+            } catch (_error) {
+                // A disconnected device must not mask the model mismatch.
+            }
+            throw new Error(this.translate('print.usbModelMismatch'))
+        }
         await this.#configureUsbBackendTransport(backend)
         return { backend, device: backend?.device || null }
     }

@@ -18,13 +18,13 @@ Project root must be a JSON object with at least an `items` array.
 | --- | --- | --- | --- |
 | `appVersion` | `string` | no | App version from `package.json` used when payload was saved/shared |
 | `meta` | `object` | no | Serialization metadata (for example editor identity) |
-| `media` | `string` | no | Tape/media id (for example `W9`, `W24`) |
+| `media` | `string` | no | Continuous tape ID from `W3_5`, `W6`, `W9`, `W12`, `W18`, `W24`, `W36` |
 | `mediaLengthMm` | `number \| null` | no | `null` = auto length |
 | `zoom` | `number` | no | Clamped by app zoom limits |
-| `resolution` | `string` | no | Resolution id (for example `LOW`) |
+| `resolution` | `string` | no | `LOW` or `HIGH`. The profile determines physical DPI. |
 | `orientation` | `'horizontal' \| 'vertical'` | no | Invalid values fallback to default |
-| `backend` | `'usb' \| 'ble' \| 'net'` | no | Invalid values fallback to default. `net` = Wi-Fi / LAN; the printer address is a browser preference and is never part of the project |
-| `printer` | `string` | no | Printer model id (`P700`, `P750W`, `E500`, `E550W`, `H500`) |
+| `backend` | `'usb' \| 'ble' \| 'net' \| 'serial'` | no | WebUSB, a BLE adapter, Wi-Fi / LAN or Bluetooth Classic (SPP) via Web Serial. Invalid values fall back to the default. |
+| `printer` | `string` | no | Case-sensitive [model ID](./printers-and-connections.md#supported-printer-models) without `PT-`, such as `P715eBT`, `P900W` or `2600` |
 | `ble` | `object` | no | BLE backend settings |
 | `parameters` | `array` | no | Parameter definitions |
 | `parameterDataRows` | `array` | no | Array of row objects |
@@ -32,6 +32,10 @@ Project root must be a JSON object with at least an `items` array.
 | `parameterDataRaw` | `string` | no | Raw JSON text when present |
 | `customFontLinks` | `array` | no | Google Fonts CSS URLs |
 | `items` | `array` | yes | Label objects (see union below) |
+
+A project contains the printer profile and backend. The network address, USB device identity and chosen serial port stay outside the file. BLE UUID settings apply only to `ble`. The editor preserves incompatible widths and resolutions and asks you to resolve them before printing.
+
+Object coordinates use logical editor dots. The printer profile maps them to its physical head and feed rate. A `W36` project uses 227 logical dots across the printable area.
 
 ## `meta` Object
 

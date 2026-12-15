@@ -7,7 +7,8 @@ import { ShapeDrawUtils } from '../ShapeDrawUtils.mjs'
 import { TextSizingUtils } from '../TextSizingUtils.mjs'
 import { RotationUtils } from '../RotationUtils.mjs'
 import { QrSizeUtils } from '../QrSizeUtils.mjs'
-import { Media, Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Resolution } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../PrinterMedia.mjs'
 import { PreviewRendererCanvasSupport } from './PreviewRendererCanvasSupport.mjs'
 import { PreviewRendererBase } from './PreviewRendererBase.mjs'
 import { RulerCanvasUtils } from './RulerCanvasUtils.mjs'
@@ -622,9 +623,19 @@ export class PreviewRendererCanvasBuild extends PreviewRendererBase {
                   centerInFlowSpan: true
               })
         const qrBounds = { x: drawX, y: drawY, width: drawSize, height: drawSize }
-        RotationUtils.drawWithRotation(ctx, qrBounds, item.rotation, () => {
-            ctx.drawImage(block.qrCanvas, drawX, drawY, drawSize, drawSize)
-        })
+        // Scale the canvas axes outside the rotation to keep rotated QR modules square on the tape.
+        const [scaleX, scaleY] = QrSizeUtils.getPrintScale(this.state)
+        ctx.save()
+        try {
+            ctx.imageSmoothingEnabled = false
+            ctx.translate((drawX + drawSize / 2) * (1 - scaleX), (drawY + drawSize / 2) * (1 - scaleY))
+            ctx.scale(scaleX, scaleY)
+            RotationUtils.drawWithRotation(ctx, qrBounds, item.rotation, () => {
+                ctx.drawImage(block.qrCanvas, drawX, drawY, drawSize, drawSize)
+            })
+        } finally {
+            ctx.restore()
+        }
         layoutItems.push({
             id: item.id,
             type: item.type,

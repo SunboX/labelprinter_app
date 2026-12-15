@@ -265,9 +265,9 @@ describe('webmcp-bridge', () => {
                 els: {
                     printer: { options: [{ value: 'P700' }, { value: 'P750W' }] },
                     media: { options: [{ value: 'W9' }, { value: 'W24' }] },
-                    resolution: { options: [{ value: 'LOW' }, { value: 'HIGH' }] }
+                    resolution: { options: [{ value: 'LOW' }, { value: 'HIGH', disabled: true }] }
                 },
-                buildProjectPayload: () => ({ media: 'W24', version: '1.1.7' }),
+                buildProjectPayload: () => ({ media: 'W24', resolution: 'HIGH', version: '1.1.7' }),
                 buildProjectShareUrl: () => 'https://example.com/?project=xyz'
             },
             runtime: {
@@ -314,7 +314,12 @@ describe('webmcp-bridge', () => {
         const supportedValuesResult = payload.results.find((entry) => entry.action === 'get_supported_values')
         assert.deepEqual(supportedValuesResult?.supportedValues?.printers, ['P700', 'P750W'])
         assert.deepEqual(supportedValuesResult?.supportedValues?.media, ['W9', 'W24'])
-        assert.deepEqual(supportedValuesResult?.supportedValues?.resolutions, ['LOW', 'HIGH'])
+        assert.deepEqual(supportedValuesResult?.supportedValues?.resolutions, ['LOW'])
+        // A combined response can omit current settings to meet the tool's character budget.
+        const standalone = parseToolResponse(await registeredTool.execute({ actions: [{ action: 'get_supported_values' }] }))
+        const values = standalone.results[0].supportedValues
+        assert.equal(values.current.resolution, 'HIGH')
+        assert.ok(values.backends.includes('serial'))
     })
 
     it('keeps oversized tool outputs parseable and within the WebMCP response budget', async () => {
@@ -475,7 +480,7 @@ describe('webmcp-bridge', () => {
         const applyRawCalls = []
         const projectState = {
             backend: 'usb',
-            printer: 'P700',
+            printer: 'P710BT',
             media: 'W24',
             resolution: 'HIGH',
             orientation: 'horizontal',

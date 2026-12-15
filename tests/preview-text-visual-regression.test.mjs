@@ -8,6 +8,8 @@ import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import { createCanvas, registerFont } from 'canvas'
 import { PreviewRenderer } from '../src/ui/PreviewRenderer.mjs'
+import { QrSizeUtils } from '../src/QrSizeUtils.mjs'
+import { ItemsEditorImageSupport } from '../src/ui/ItemsEditorImageSupport.mjs'
 
 const NORMALIZED_WIDTH = 320
 const NORMALIZED_HEIGHT = 120
@@ -114,6 +116,19 @@ describe('preview text visual regression', () => {
 
     after(() => {
         globalThis.document = originalDocument
+    })
+
+    it('uses the entire 36 mm printable area in the editor and both print orientations', async () => {
+        for (const orientation of ['horizontal', 'vertical']) {
+            const state = { media: 'W36', resolution: 'LOW', orientation, mediaLengthMm: 60, items: [] }
+            const renderer = new PreviewRenderer({}, state, () => {}, (key) => key)
+            const { media, printCanvas, preview } = await renderer.buildCanvasFromState()
+            assert.equal(media.width, 36)
+            assert.equal(preview[orientation === 'horizontal' ? 'height' : 'width'], 227)
+            assert.equal(printCanvas.height, 227)
+            assert.equal(QrSizeUtils.computeMaxQrSizeDots(state), 227)
+            assert.equal(ItemsEditorImageSupport.resolveImageCrossAxisLimit(state), 223)
+        }
     })
 
     it('matches the locked snapshot for W9 and W24 text preview bitmaps', async () => {

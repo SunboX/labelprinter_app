@@ -410,7 +410,7 @@ export class WebMcpResponseBudgetUtils {
             locales: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.locales, 8, 20),
             backends: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.backends, 8, 20),
             orientations: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.orientations, 8, 20),
-            printers: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.printers, 16, 30),
+            printers: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.printers, 64, 30),
             media: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.media, 20, 30),
             resolutions: WebMcpResponseBudgetUtils.#summarizeStringList(supportedValues.resolutions, 12, 30),
             current: WebMcpResponseBudgetUtils.#summarizeStructuredValue(supportedValues.current, 0)

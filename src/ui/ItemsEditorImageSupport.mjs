@@ -6,7 +6,7 @@ import { ImageDimensionUtils } from '../ImageDimensionUtils.mjs'
 import { ItemsEditorImageDimensions } from './ItemsEditorImageDimensions.mjs'
 import { ImageRasterUtils } from '../ImageRasterUtils.mjs'
 import { RotationUtils } from '../RotationUtils.mjs'
-import { Media } from 'labelprinterkit-web/src/index.mjs'
+import { Media } from '../PrinterMedia.mjs'
 import { ItemsEditorControlSupport } from './ItemsEditorControlSupport.mjs'
 
 /**
