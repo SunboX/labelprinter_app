@@ -17,7 +17,7 @@ This guide walks through the normal editor flow from an empty screen to a printe
 
 1. While online, open the HTTPS website in a regular browser window and wait for **Available offline** under the app name. You can bookmark the page or use the browser's **Install page as app** option if offered. If you install it, open it once while online and check the same status in its own window.
 2. Save your label as a project file before closing the editor. Offline access stores the editor itself. Opening the installed app starts a fresh label.
-3. Join the printer's Wi-Fi. You can stay on the page or reopen the same address in the same browser profile. Use **Load** to open a saved project. For a PT-E550W, select **Wi-Fi / LAN**, check the model, enter the printer's address on this network and allow local network access when prompted.
+3. Join the printer's Wi-Fi. You can stay on the page or reopen the same address in the same browser profile. Use **Load** to open a saved project. For a PT-E550W, select **Wi-Fi / LAN** and **PT-E550W**, then open [**Connect to the E550W’s Wi-Fi**](./printers-and-connections.md#pt-e550w-wireless-direct) under **Network**. Allow local network access when prompted.
 
 The status confirms the editor is stored locally. Use **Check connection** to test the printer separately. Text, shapes, images from local files, icons, QR codes, barcodes, local data files and the bundled Barlow font work offline. Label AI, remote files and Google Fonts need a connection to their respective servers. Check the preview for substitute fonts before printing.
 

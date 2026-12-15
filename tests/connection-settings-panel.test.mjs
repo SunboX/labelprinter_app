@@ -33,6 +33,7 @@ function createHarness(backend = 'usb', options = {}) {
     }
     els.bleFields = { hidden: true }
     els.serialHint = { hidden: true }
+    els.e550wGuide = { hidden: true }
     els.laminatedHint = { hidden: true }
     els.mode.value = backend
     els.printer.options = []
@@ -212,6 +213,28 @@ describe('connection settings panel', () => {
         assert.equal(network.bound, 1)
     })
 
+    it('shows Wireless Direct help only for the selected PT-E550W on Wi-Fi / LAN', () => {
+        const { panel, els, events, state } = createHarness('usb', { printer: 'E550W' })
+        panel.syncFromState()
+        assert.equal(els.e550wGuide.hidden, true)
+
+        els.mode.value = 'net'
+        events['mode:change']()
+        assert.equal(els.e550wGuide.hidden, false)
+
+        els.printer.value = 'P750W'
+        events['printer:change']()
+        assert.equal(els.e550wGuide.hidden, true)
+
+        state.printer = 'E550W'
+        panel.syncFromState()
+        assert.equal(els.e550wGuide.hidden, false)
+
+        els.mode.value = 'usb'
+        events['mode:change']()
+        assert.equal(els.e550wGuide.hidden, true)
+    })
+
     it('keeps printer model and BLE settings in the state', () => {
         const { panel, els, state, events } = createHarness('ble')
 
@@ -307,6 +330,7 @@ describe('connection settings panel', () => {
         // Nothing is known about the device: the model network printing was verified with.
         assert.equal(fresh.state.printer, 'E550W')
         assert.equal(fresh.els.printer.value, 'E550W')
+        assert.equal(fresh.els.e550wGuide.hidden, false)
         assert.equal(fresh.network.remembered.at(-1), 'E550W')
 
         const returning = createHarness('usb', { printer: 'H500', rememberedPrinter: 'P750W' })

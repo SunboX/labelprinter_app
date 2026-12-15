@@ -106,7 +106,15 @@
         "network": {
             "title": "Netzwerk",
             "host": "Adresse des Druckers",
-            "hostPlaceholder": "IP-Adresse oder Hostname, z. B. 192.168.0.50",
+            "hostPlaceholder": "IP-Adresse oder Hostname",
+            "direct": {
+                "title": "Direkt ins WLAN des E550W",
+                "prepare": "Warte vor dem WLAN-Wechsel auf „Offline verfügbar“.",
+                "enable": "Wähle am Drucker Menü → WLAN → Netzwerkmodus → Direktmodus.",
+                "password": "Öffne Menü → WLAN → Netzwerkeinstellung → Direktmodus. Bestätige den WLAN-Namen (SSID) mit OK. Jetzt siehst du das Passwort.",
+                "join": "Wähle dieses WLAN am Computer oder Handy und gib das Passwort ein. Bleib auch ohne Internet verbunden.",
+                "address": "Gib diese IP unter „Adresse des Druckers“ ein und wähle „Verbindung prüfen“."
+            },
             "directHint": "Der Druckauftrag geht direkt von diesem Browser an den Drucker. Auf einer HTTPS-Seite fragt Chrome oder Edge (ab Version 142) einmal, ob die Seite Geräte in deinem lokalen Netzwerk erreichen darf. Das eingelegte Band kann die App auf diesem Weg nicht auslesen: Der Drucker prüft die Breite selbst, druckt bei anderem Band nicht und zeigt eine Meldung, die am Gerät bestätigt werden muss.",
             "hint": "Sichtbar, wenn WLAN / LAN ausgewählt ist."
         },

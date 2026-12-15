@@ -67,6 +67,7 @@ export class AppElements {
             bleNotify: safeRoot.querySelector('[data-ble-notify]'),
             bleFilter: safeRoot.querySelector('[data-ble-filter]'),
             networkFields: safeRoot.querySelector('.network-fields'),
+            e550wGuide: safeRoot.querySelector('[data-e550w-guide]'),
             networkHost: safeRoot.querySelector('[data-network-host]'),
             networkCheck: safeRoot.querySelector('[data-network-check]'),
             networkWebLink: safeRoot.querySelector('[data-network-web-link]'),

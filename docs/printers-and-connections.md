@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Choose **Backend** first, then select the model printed on your Brother P-touch. The list changes with the connection. Check the tape width and start with one label at `LOW` before sending a batch.
 
-The app includes **52 printer profiles**. The table describes what the app can send. Nine profiles are experimental because their command or head layout is inferred from related printers or driver reports. Automated tests exercise the command streams. The only previous network hardware test was with a PT-E550W running firmware 1.32. No physical printers were tested for this expansion.
+The app includes **52 printer profiles**. The table describes what the app can send. Nine profiles are experimental because their command or head layout is inferred from related printers or driver reports. Automated tests exercise the command streams. Network printing, including offline printing over Wireless Direct, has been verified on a PT-E550W running firmware 1.32.
 
 ## Supported Printer Models
 
@@ -91,6 +91,14 @@ The browser sends the job as the body of an HTTP request to the printer's raw pr
 ![Printer, Media and Network sections with Wi-Fi / LAN selected](./images/network-printing-section.png)
 
 *Earlier English interface with a sample printer address.*
+
+### PT-E550W Wireless Direct
+
+1. Select **Wi-Fi / LAN** and **PT-E550W**. Wait for **Available offline** before switching networks.
+2. On the printer, choose **Menu → WLAN → Network Mode → Direct Mode**.
+3. Open **Menu → WLAN → Network Setting → Direct Mode**. Press **OK** to keep the current network name (SSID) and display the password.
+4. Join that Wi-Fi network on your computer or phone using the displayed password. Stay connected if your device reports no internet access.
+5. In **Network**, enter `192.168.118.1` under **Printer address** and select **Check connection**. When using a router, use the address assigned by the router instead.
 
 ### Checking A Network Job
 

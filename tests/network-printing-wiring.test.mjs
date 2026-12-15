@@ -112,7 +112,29 @@ describe('network printing wiring', () => {
         }
     })
 
-    it('ships no address or serial number of a real device', async () => {
+    it('explains Wireless Direct in both languages and keeps its address out of the input', async () => {
+        const html = await readRepoFile('src/index.html')
+        const guide = html.match(/<details[^>]*data-e550w-guide[^>]*hidden[^>]*>([\s\S]*?)<\/details>/)?.[1]
+        assert.ok(guide)
+        assert.match(guide, /<summary data-i18n="sidebar\.network\.direct\.title">/)
+        assert.match(guide, /<code>192\.168\.118\.1<\/code>/)
+        assert.doesNotMatch(html, /<input[^>]*data-network-host[^>]*\bvalue=/)
+        for (const locale of ['de', 'en']) {
+            const messages = JSON.parse(await readRepoFile(`src/i18n/${locale}.json`))
+            const { direct, host } = messages.sidebar.network
+            assert.match(direct.title, /E550W/)
+            assert.ok(direct.prepare.includes(messages.offline.ready))
+            assert.match(direct.enable, /WLAN → (Netzwerkmodus → Direktmodus|Network Mode → Direct Mode)/)
+            assert.match(direct.password, /WLAN → (Netzwerkeinstellung → Direktmodus|Network Setting → Direct Mode)/)
+            assert.match(direct.password, /SSID/)
+            assert.match(direct.password, /OK/)
+            assert.match(direct.password, /Passwort|password/)
+            assert.ok(direct.address.includes(host))
+            assert.ok(direct.address.includes(messages.network.check))
+        }
+    })
+
+    it('only includes the PT-E550W Wireless Direct IP in the editor and printer guide', async () => {
         const files = [
             'src/index.html',
             'src/i18n/en.json',
@@ -121,12 +143,9 @@ describe('network printing wiring', () => {
             'docs/troubleshooting.md'
         ]
         for (const file of files) {
-            const addresses = Array.from((await readRepoFile(file)).matchAll(/\b192\.168\.\d+\.\d+\b/g), (match) => match[0])
-            assert.deepEqual(
-                addresses.filter((address) => address !== '192.168.0.50'),
-                [],
-                file
-            )
+            const addresses = (await readRepoFile(file)).match(/\b192\.168\.\d+\.\d+\b/g) || []
+            const showsDirectAddress = file === 'src/index.html' || file === 'docs/printers-and-connections.md'
+            assert.deepEqual(addresses, showsDirectAddress ? ['192.168.118.1'] : [], file)
         }
     })
 })

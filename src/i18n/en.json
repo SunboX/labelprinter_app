@@ -106,7 +106,15 @@
         "network": {
             "title": "Network",
             "host": "Printer address",
-            "hostPlaceholder": "IP address or host name, e.g. 192.168.0.50",
+            "hostPlaceholder": "IP address or host name",
+            "direct": {
+                "title": "Connect to the E550W’s Wi-Fi",
+                "prepare": "Wait for “Available offline” before switching Wi-Fi networks.",
+                "enable": "On the printer, select Menu → WLAN → Network Mode → Direct Mode.",
+                "password": "Open Menu → WLAN → Network Setting → Direct Mode. Press OK on the Wi-Fi name (SSID) to see the password.",
+                "join": "On your computer or phone, join that network with the password. Stay connected even without internet access.",
+                "address": "Enter this IP under “Printer address” and select “Check connection”."
+            },
             "directHint": "The print job goes straight from this browser to the printer. On an HTTPS page, Chrome or Edge (version 142 or newer) asks once whether the page may reach devices on your local network. The app cannot read the loaded tape this way: the printer checks the width itself and, with another tape, prints nothing and shows a message that has to be confirmed on the device.",
             "hint": "Visible when Wi-Fi / LAN is selected."
         },

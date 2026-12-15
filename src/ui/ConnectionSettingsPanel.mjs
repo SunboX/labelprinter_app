@@ -121,6 +121,7 @@ export class ConnectionSettingsPanel {
             this.#networkPrinterPanel.rememberPrinter?.(this.#state.printer)
         }
         this.#els.printer.value = this.#state.printer
+        this.#els.e550wGuide.hidden = backend !== 'net' || this.#state.printer !== 'E550W'
         this.#syncMediaOptions()
     }
 

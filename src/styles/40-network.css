@@ -10,6 +10,46 @@
     gap: 8px;
 }
 
+.network-direct-guide {
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.network-direct-guide summary {
+    padding-block: 5px;
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.network-direct-guide p {
+    margin: 4px 0 8px;
+    color: var(--muted);
+}
+
+.network-direct-guide ol {
+    margin: 0 0 4px;
+    padding-inline-start: 1.5em;
+}
+
+.network-direct-guide li + li {
+    margin-top: 8px;
+}
+
+.network-direct-guide li::marker {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.network-direct-guide code {
+    display: block;
+    width: fit-content;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    user-select: all;
+}
+
 .network-actions {
     display: flex;
     flex-wrap: wrap;
