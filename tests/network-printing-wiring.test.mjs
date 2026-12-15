@@ -45,7 +45,15 @@ describe('network printing wiring', () => {
         const panel = await readRepoFile('src/ui/NetworkPrinterPanel.mjs')
         const used = new Set(Array.from(panel.matchAll(/#els\.(network[A-Za-z]+)/g), (match) => match[1]))
 
-        assert.deepEqual([...used].sort(), ['networkCheck', 'networkFields', 'networkHint', 'networkHost', 'networkInfo', 'networkWebLink'])
+        assert.deepEqual([...used].sort(), [
+            'networkCheck',
+            'networkDirectHost',
+            'networkFields',
+            'networkHint',
+            'networkHost',
+            'networkInfo',
+            'networkWebLink'
+        ])
         for (const key of used) {
             assert.match(elements, new RegExp(`\\b${key}: safeRoot\\.querySelector\\('(\\[data-network-|\\.network-)`), key)
         }
@@ -112,16 +120,20 @@ describe('network printing wiring', () => {
         }
     })
 
-    it('explains Wireless Direct in both languages and keeps its address out of the input', async () => {
+    it('offers the Wireless Direct IP as a button with localized instructions and no prefilled address', async () => {
         const html = await readRepoFile('src/index.html')
         const guide = html.match(/<details[^>]*data-e550w-guide[^>]*hidden[^>]*>([\s\S]*?)<\/details>/)?.[1]
         assert.ok(guide)
         assert.match(guide, /<summary data-i18n="sidebar\.network\.direct\.title">/)
-        assert.match(guide, /<code>192\.168\.118\.1<\/code>/)
+        assert.match(guide, /id="direct-address-hint" data-i18n="sidebar\.network\.direct\.address"/)
+        assert.match(
+            guide,
+            /<button type="button"[^>]*data-network-direct-host aria-describedby="direct-address-hint">\s*192\.168\.118\.1\s*<\/button>/
+        )
         assert.doesNotMatch(html, /<input[^>]*data-network-host[^>]*\bvalue=/)
         for (const locale of ['de', 'en']) {
             const messages = JSON.parse(await readRepoFile(`src/i18n/${locale}.json`))
-            const { direct, host } = messages.sidebar.network
+            const { direct } = messages.sidebar.network
             assert.match(direct.title, /E550W/)
             assert.ok(direct.prepare.includes(messages.offline.ready))
             assert.match(direct.enable, /WLAN → (Netzwerkmodus → Direktmodus|Network Mode → Direct Mode)/)
@@ -129,8 +141,7 @@ describe('network printing wiring', () => {
             assert.match(direct.password, /SSID/)
             assert.match(direct.password, /OK/)
             assert.match(direct.password, /Passwort|password/)
-            assert.ok(direct.address.includes(host))
-            assert.ok(direct.address.includes(messages.network.check))
+            assert.match(direct.address, locale === 'de' ? /IP-Adresse.*prüft die Verbindung/ : /IP address.*check the connection/)
         }
     })
 

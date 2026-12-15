@@ -49,7 +49,21 @@ export class NetworkPrinterPanel {
      * Binds the panel controls.
      */
     bind() {
-        this.#els.networkHost?.addEventListener('change', () => this.selectHost(this.#els.networkHost.value))
+        const input = this.#els.networkHost
+        input?.addEventListener('change', () => {
+            // After a shortcut replaces a draft, blur can still fire change for the applied address.
+            if (!input.value || input.value !== this.#state.network.host) {
+                return this.selectHost(input.value)
+            }
+        })
+        const directHost = this.#els.networkDirectHost
+        directHost?.addEventListener('mousedown', (event) => {
+            // Moving focus before the click would also check the draft address on change.
+            if (event.button === 0 && input?.matches(':focus')) {
+                event.preventDefault()
+            }
+        })
+        directHost?.addEventListener('click', () => this.selectHost(directHost.textContent))
         this.#els.networkCheck?.addEventListener('click', () => this.checkConnection())
     }
 
@@ -80,7 +94,7 @@ export class NetworkPrinterPanel {
     }
 
     /**
-     * Takes over a printer address typed by the user and checks whether a device answers there.
+     * Applies a typed or selected printer address and checks whether a device answers there.
      * @param {string} host
      * @returns {Promise<void>}
      */
@@ -140,6 +154,11 @@ export class NetworkPrinterPanel {
         const host = this.#state.network.host
         if (this.#els.networkHost && !keepTypedHost && this.#els.networkHost.value !== host) {
             this.#els.networkHost.value = host
+        }
+        const directHost = this.#els.networkDirectHost
+        if (directHost) {
+            // A pending check of a different address must not block switching to Wireless Direct.
+            directHost.disabled = this.#isChecking && directHost.textContent.trim() === host
         }
         if (this.#els.networkCheck) {
             this.#els.networkCheck.disabled = !host || this.#isChecking

@@ -113,7 +113,7 @@
                 "enable": "On the printer, select Menu → WLAN → Network Mode → Direct Mode.",
                 "password": "Open Menu → WLAN → Network Setting → Direct Mode. Press OK on the Wi-Fi name (SSID) to see the password.",
                 "join": "On your computer or phone, join that network with the password. Stay connected even without internet access.",
-                "address": "Enter this IP under “Printer address” and select “Check connection”."
+                "address": "Select the IP address below to fill in the printer address and check the connection."
             },
             "directHint": "The print job goes straight from this browser to the printer. On an HTTPS page, Chrome or Edge (version 142 or newer) asks once whether the page may reach devices on your local network. The app cannot read the loaded tape this way: the printer checks the width itself and, with another tape, prints nothing and shows a message that has to be confirmed on the device.",
             "hint": "Visible when Wi-Fi / LAN is selected."

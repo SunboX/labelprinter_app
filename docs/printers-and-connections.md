@@ -98,7 +98,7 @@ The browser sends the job as the body of an HTTP request to the printer's raw pr
 2. On the printer, choose **Menu → WLAN → Network Mode → Direct Mode**.
 3. Open **Menu → WLAN → Network Setting → Direct Mode**. Press **OK** to keep the current network name (SSID) and display the password.
 4. Join that Wi-Fi network on your computer or phone using the displayed password. Stay connected if your device reports no internet access.
-5. In **Network**, enter `192.168.118.1` under **Printer address** and select **Check connection**. When using a router, use the address assigned by the router instead.
+5. In **Network**, open **Connect to the E550W’s Wi-Fi** and select `192.168.118.1`. The app fills in **Printer address** and checks the connection. When using a router, enter the address assigned by the router instead.
 
 ### Checking A Network Job
 

@@ -86,10 +86,12 @@ function createHarness(options = {}) {
         networkFields: createElement(),
         networkHint: createElement(),
         networkHost: createElement(),
+        networkDirectHost: createElement(),
         networkCheck: createElement(),
         networkWebLink: createElement(),
         networkInfo: createElement()
     }
+    els.networkDirectHost.textContent = '192.168.118.1'
     const state = { network: { host: options.host || '' } }
     const statuses = []
     const storage = 'storage' in options ? options.storage : createStorage()
@@ -149,6 +151,74 @@ describe('network printer panel', () => {
         assert.equal(els.networkWebLink.hidden, false)
         assert.equal(els.networkWebLink.href, 'http://192.168.0.50/')
         assert.equal(els.networkCheck.disabled, false)
+    })
+
+    it('selects and checks the direct Wi-Fi address immediately and allows a retry after the check', async () => {
+        const { panel, els, state, statuses, probes, storage } = createHarness({
+            probeResults: [{ reachable: false }, { reachable: true }]
+        })
+        panel.setActive(true)
+        assert.equal(els.networkDirectHost.disabled, false)
+
+        const first = els.networkDirectHost.listeners.click()
+        assert.equal(state.network.host, '192.168.118.1')
+        assert.equal(els.networkHost.value, '192.168.118.1')
+        assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), { host: '192.168.118.1' })
+        assert.equal(els.networkWebLink.hidden, false)
+        assert.equal(els.networkWebLink.href, 'http://192.168.118.1/')
+        assert.deepEqual(probes, ['192.168.118.1'])
+        assert.equal(els.networkDirectHost.disabled, true)
+        assert.equal(els.networkCheck.disabled, true)
+
+        await first
+        assert.equal(els.networkDirectHost.disabled, false)
+        assert.equal(els.networkInfo.textContent, 'network.unreachable|192.168.118.1')
+        assert.deepEqual(statuses, [{ text: 'network.unreachable|192.168.118.1', type: 'error' }])
+
+        await els.networkDirectHost.listeners.click()
+        assert.deepEqual(probes, ['192.168.118.1', '192.168.118.1'])
+        assert.equal(els.networkDirectHost.disabled, false)
+        assert.equal(els.networkInfo.textContent, 'network.reachable|192.168.118.1')
+        assert.deepEqual(statuses.at(-1), { text: 'network.reachable|192.168.118.1', type: 'success' })
+    })
+
+    it('checks only the chosen IP when replacing a draft and then leaving the field', async () => {
+        const { panel, els, probes } = createHarness()
+        panel.setActive(true)
+        els.networkHost.value = '192.168.0.50'
+        els.networkHost.matches = (selector) => selector === ':focus'
+        let prevented = false
+        els.networkDirectHost.listeners.mousedown({ button: 0, preventDefault: () => (prevented = true) })
+        assert.equal(prevented, true)
+        assert.deepEqual(probes, [])
+
+        await els.networkDirectHost.listeners.click()
+        assert.equal(els.networkHost.value, '192.168.118.1')
+        await els.networkHost.listeners.change()
+        assert.deepEqual(probes, ['192.168.118.1'])
+    })
+
+    it('can switch to direct Wi-Fi during another check and ignores the old result', async () => {
+        let finishPrevious
+        const previous = new Promise((resolve) => {
+            finishPrevious = resolve
+        })
+        const { panel, els, state, statuses, probes } = createHarness({ probeResults: [previous, { reachable: true }] })
+        panel.setActive(true)
+        els.networkHost.value = '192.168.0.50'
+        const first = els.networkHost.listeners.change()
+        assert.equal(els.networkCheck.disabled, true)
+        assert.equal(els.networkDirectHost.disabled, false)
+
+        await els.networkDirectHost.listeners.click()
+        finishPrevious({ reachable: false })
+        await first
+
+        assert.deepEqual(probes, ['192.168.0.50', '192.168.118.1'])
+        assert.equal(state.network.host, '192.168.118.1')
+        assert.equal(els.networkHost.value, '192.168.118.1')
+        assert.equal(els.networkInfo.textContent, 'network.reachable|192.168.118.1')
+        assert.deepEqual(statuses, [{ text: 'network.reachable|192.168.118.1', type: 'success' }])
     })
 
     it('restores the remembered address on the next visit without contacting it', () => {
