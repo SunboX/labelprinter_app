@@ -10,6 +10,8 @@ Files:
  package.json
  src/i18n/*.json
  src/app.webmanifest
+ src/robots.txt
+ src/sitemap.xml
  src/main.mjs
  src/ui/AiActionBridge.mjs
  src/ui/AiUniversalRebuildNormalizer.mjs
@@ -30,3 +32,7 @@ Files:
  src/assets/fonts/OFL.txt
 Copyright: 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 License: OFL-1.1
+
+Files: browser-extension/manifest.json
+Copyright: 2026 André Fiedler
+License: GPL-3.0-or-later

@@ -929,7 +929,8 @@ async function startApp() {
         parameterValidationWorkerClient
     })
     const printController = new PrintController(els, state, printerMap, previewRenderer, setStatus, translate, {
-        printPageWorkerPoolClient
+        printPageWorkerPoolClient,
+        onNetworkCheck: (host, check) => app.connectionSettings.showPrintCheck(host, check)
     })
     const app = new AppController(els, state, itemsEditor, parameterPanel, previewRenderer, printController, setStatus, i18n)
     const aiActionBridge = new AiActionBridge({

@@ -5,12 +5,11 @@
 import { WebNetworkBackend } from 'labelprinterkit-web/src/index.mjs'
 import { NetworkPrinterMessageUtils } from '../NetworkPrinterMessageUtils.mjs'
 import { NetworkPrinterPreferences } from '../NetworkPrinterPreferences.mjs'
+import { NetworkPrinterStatus } from '../NetworkPrinterStatus.mjs'
 
 /**
- * Sidebar panel for Wi-Fi/LAN printers: printer address, connection check and a link to the printer's own web page.
- *
- * The browser sends print jobs straight to the printer and cannot read anything back, so the panel
- * cannot list printers or show their state.
+ * Network address, connectivity probe and optional PT-E550W status checks.
+ * The manual reading is for display only. Each print gets a fresh measurement.
  */
 export class NetworkPrinterPanel {
     #els
@@ -19,8 +18,10 @@ export class NetworkPrinterPanel {
     #setStatus
     #backendClass
     #preferences
+    #networkStatus
+    #hasMonitor = false
     #note = null
-    #isChecking = false
+    #pending = null
     #requestSequence = 0
 
     /**
@@ -28,7 +29,7 @@ export class NetworkPrinterPanel {
      * @param {object} state
      * @param {(key: string, params?: Record<string, string | number>) => string} translate
      * @param {(text: string, type?: string) => void} setStatus
-     * @param {{ backendClass?: { normalizeHost: Function, probe: Function, resolveWebInterfaceUrl: Function }, storage?: Storage | null, preferences?: NetworkPrinterPreferences }} [options={}]
+     * @param {{ backendClass?: { normalizeHost: Function, probe: Function, resolveWebInterfaceUrl: Function }, storage?: Storage | null, preferences?: NetworkPrinterPreferences, networkStatus?: {read: Function} }} [options={}]
      */
     constructor(els, state, translate, setStatus, options = {}) {
         this.#els = els
@@ -37,6 +38,7 @@ export class NetworkPrinterPanel {
         this.#setStatus = typeof setStatus === 'function' ? setStatus : () => {}
         this.#backendClass = options.backendClass || WebNetworkBackend
         this.#preferences = options.preferences || new NetworkPrinterPreferences(options.storage)
+        this.#networkStatus = options.networkStatus || new NetworkPrinterStatus()
         if (!this.#state.network || typeof this.#state.network !== 'object') {
             this.#state.network = { host: '' }
         }
@@ -50,6 +52,14 @@ export class NetworkPrinterPanel {
      */
     bind() {
         const input = this.#els.networkHost
+        input?.addEventListener('input', () => {
+            // A delayed result must neither overwrite a draft nor appear to belong to it.
+            this.#resetCheck()
+            this.render({ keepTypedHost: true })
+            if (this.#els.networkStatus) {
+                this.#els.networkStatus.disabled = !input.value.trim()
+            }
+        })
         input?.addEventListener('change', () => {
             // After a shortcut replaces a draft, blur can still fire change for the applied address.
             if (!input.value || input.value !== this.#state.network.host) {
@@ -57,14 +67,17 @@ export class NetworkPrinterPanel {
             }
         })
         const directHost = this.#els.networkDirectHost
-        directHost?.addEventListener('mousedown', (event) => {
-            // Moving focus before the click would also check the draft address on change.
-            if (event.button === 0 && input?.matches(':focus')) {
-                event.preventDefault()
-            }
-        })
+        // Moving focus before either click would also probe the draft address on change.
+        for (const button of [directHost, this.#els.networkStatus]) {
+            button?.addEventListener('mousedown', (event) => {
+                if (event.button === 0 && input?.matches(':focus')) {
+                    event.preventDefault()
+                }
+            })
+        }
         directHost?.addEventListener('click', () => this.selectHost(directHost.textContent))
         this.#els.networkCheck?.addEventListener('click', () => this.checkConnection())
+        this.#els.networkStatus?.addEventListener('click', () => this.#readStatus())
     }
 
     /**
@@ -88,9 +101,27 @@ export class NetworkPrinterPanel {
      * @param {boolean} isActive
      */
     setActive(isActive) {
+        const hasMonitor = isActive && this.#state.printer === 'E550W'
+        if (!isActive || hasMonitor !== this.#hasMonitor) {
+            this.#resetCheck()
+        }
+        this.#hasMonitor = hasMonitor
         if (this.#els.networkFields) this.#els.networkFields.hidden = !isActive
         if (this.#els.networkHint) this.#els.networkHint.hidden = Boolean(isActive)
+        if (this.#els.networkStatus) {
+            this.#els.networkStatus.hidden = !hasMonitor
+        }
+        if (this.#els.networkSetup) {
+            this.#els.networkSetup.hidden = !hasMonitor
+        }
         this.render()
+    }
+
+    /** Clear results and invalidate responses for the old address or model. */
+    #resetCheck() {
+        this.#requestSequence += 1
+        this.#pending = null
+        this.#note = null
     }
 
     /**
@@ -99,14 +130,23 @@ export class NetworkPrinterPanel {
      * @returns {Promise<void>}
      */
     async selectHost(host) {
+        if (this.#acceptHost(host)) {
+            await this.checkConnection()
+        }
+    }
+
+    /**
+     * Normalize and store an address before a connection probe or an explicit status read.
+     * @param {string} host
+     * @returns {boolean} Whether a valid address is now selected
+     */
+    #acceptHost(host) {
         const typedHost = String(host || '').trim()
-        this.#requestSequence += 1
-        this.#isChecking = false
-        this.#note = null
+        this.#resetCheck()
         if (!typedHost) {
             this.#applyHost('')
             this.render()
-            return
+            return false
         }
         try {
             this.#applyHost(this.#backendClass.normalizeHost(typedHost))
@@ -116,9 +156,9 @@ export class NetworkPrinterPanel {
             this.#note = { text: NetworkPrinterMessageUtils.describeError(error, this.#translate, typedHost), type: 'error' }
             this.#setStatus(this.#note.text, 'error')
             this.render({ keepTypedHost: true })
-            return
+            return false
         }
-        await this.checkConnection()
+        return true
     }
 
     /**
@@ -128,9 +168,9 @@ export class NetworkPrinterPanel {
      */
     async checkConnection() {
         const host = this.#state.network.host
-        if (!host || this.#isChecking) return
+        if (!host || this.#pending) return
         const sequence = ++this.#requestSequence
-        this.#isChecking = true
+        this.#pending = 'connection'
         this.#note = null
         this.render()
         let result = { reachable: false, blocked: false }
@@ -140,10 +180,93 @@ export class NetworkPrinterPanel {
             // Treat an unexpected failure like an address nothing answers at.
         }
         if (sequence !== this.#requestSequence) return
-        this.#isChecking = false
+        this.#pending = null
         this.#note = NetworkPrinterMessageUtils.describeProbe(result, this.#translate, host)
         this.#setStatus(this.#note.text, this.#note.type)
         this.render()
+    }
+
+    /** Read once through the extension. A manual read supersedes the probe triggered by leaving the address field. */
+    async #readStatus() {
+        if (!this.#hasMonitor || this.#pending === 'status') {
+            return
+        }
+        const draft = this.#els.networkHost?.value
+        if (draft !== undefined && draft !== this.#state.network.host && !this.#acceptHost(draft)) {
+            return
+        }
+        const host = this.#state.network.host
+        if (!host) {
+            return
+        }
+        const sequence = ++this.#requestSequence
+        this.#pending = 'status'
+        this.#note = null
+        this.render()
+        let result
+        try {
+            result = await this.#networkStatus.read(host)
+        } catch {
+            result = { status: 'error' }
+        }
+        if (sequence !== this.#requestSequence) {
+            return
+        }
+        this.#pending = null
+        if (host === this.#state.network.host && this.#state.printer === 'E550W') {
+            this.#note = this.#describeReading(result, host)
+            this.#setStatus(this.#note.text, this.#note.type)
+        }
+        this.render()
+    }
+
+    /**
+     * Replace the previous probe or manual reading with the result for this print.
+     * @param {string} host
+     * @param {{sample?: object, error?: string, params?: object, manual?: boolean}} check
+     */
+    showPrintCheck(host, check) {
+        if (!this.#hasMonitor || host !== this.#state.network.host || host !== this.#els.networkHost?.value) {
+            return
+        }
+        this.#resetCheck()
+        if (check.error) {
+            this.#note = { text: this.#translate(check.error, check.params), type: 'error' }
+        } else if (check.sample) {
+            this.#note = this.#describeReading({ status: 'ready', host, sample: check.sample }, host)
+        }
+        this.render()
+    }
+
+    /**
+     * Use the same device readiness rules as the print check, without comparing the current project width.
+     * @param {object} result Extension response
+     * @param {string} host Requested printer
+     * @returns {{text: string, type: 'error'|'success'}}
+     */
+    #describeReading(result, host) {
+        const sample = result?.sample
+        if (result?.status !== 'ready' || result.host !== host || !sample) {
+            const keys = {
+                unavailable: 'network.unavailable',
+                unconfigured: 'network.unconfigured',
+                denied: 'print.networkAccessDenied',
+                busy: 'network.busy'
+            }
+            return { text: this.#translate(keys[result?.status] || 'network.failed', { host }), type: 'error' }
+        }
+        const issue = NetworkPrinterStatus.issue(sample)
+        if (issue) {
+            const key = issue === 'print.networkCheckFailed' ? 'network.failed' : issue
+            return { text: this.#translate(key, { status: sample.display }), type: 'error' }
+        }
+        const text = this.#translate('network.measurement', {
+            time: new Date(sample.htmlAt).toLocaleTimeString([], { hour12: false }),
+            width: sample.width,
+            display: sample.display,
+            state: sample.state
+        })
+        return { text, type: 'success' }
     }
 
     /**
@@ -158,11 +281,15 @@ export class NetworkPrinterPanel {
         const directHost = this.#els.networkDirectHost
         if (directHost) {
             // A pending check of a different address must not block switching to Wireless Direct.
-            directHost.disabled = this.#isChecking && directHost.textContent.trim() === host
+            directHost.disabled = Boolean(this.#pending) && directHost.textContent.trim() === host
         }
         if (this.#els.networkCheck) {
-            this.#els.networkCheck.disabled = !host || this.#isChecking
-            this.#els.networkCheck.textContent = this.#translate(this.#isChecking ? 'network.checking' : 'network.check')
+            this.#els.networkCheck.disabled = !host || Boolean(this.#pending)
+            this.#els.networkCheck.textContent = this.#translate(this.#pending === 'connection' ? 'network.checking' : 'network.check')
+        }
+        if (this.#els.networkStatus) {
+            this.#els.networkStatus.disabled = !host || this.#pending === 'status'
+            this.#els.networkStatus.textContent = this.#translate(this.#pending === 'status' ? 'network.reading' : 'network.status')
         }
         if (this.#els.networkWebLink) {
             this.#els.networkWebLink.hidden = !host

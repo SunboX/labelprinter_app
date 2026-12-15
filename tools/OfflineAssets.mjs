@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { ExtensionPackage } from './ExtensionPackage.mjs'
 import { ICON_MANIFEST } from '../src/assets/icons/icon-manifest.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -19,6 +20,7 @@ export class OfflineAssets {
         const paths = [
             'src/index.html',
             'src/app.webmanifest',
+            'src/labelprinter-wifi.zip',
             'src/style.css',
             'src/assets/labelprinter-icon.svg',
             'src/assets/labelprinter-192.png',
@@ -62,7 +64,7 @@ export class OfflineAssets {
         const paths = await OfflineAssets.#paths()
         const entries = await Promise.all(
             paths.map(async (path) => {
-                const bytes = await readFile(new URL(path, root))
+                const bytes = path === 'src/labelprinter-wifi.zip' ? await ExtensionPackage.build() : await readFile(new URL(path, root))
                 const digest = createHash('sha256').update(bytes).digest('base64')
                 return ['/' + path.replace(/^src\//, ''), 'sha256-' + digest]
             })

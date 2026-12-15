@@ -71,6 +71,8 @@ export class AppElements {
             networkDirectHost: safeRoot.querySelector('[data-network-direct-host]'),
             networkHost: safeRoot.querySelector('[data-network-host]'),
             networkCheck: safeRoot.querySelector('[data-network-check]'),
+            networkStatus: safeRoot.querySelector('[data-network-status]'),
+            networkSetup: safeRoot.querySelector('[data-network-setup]'),
             networkWebLink: safeRoot.querySelector('[data-network-web-link]'),
             networkInfo: safeRoot.querySelector('[data-network-info]'),
             networkHint: safeRoot.querySelector('[data-network-hint]'),

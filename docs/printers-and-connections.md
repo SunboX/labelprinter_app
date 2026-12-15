@@ -84,9 +84,9 @@ The browser sends the job as the body of an HTTP request to the printer's raw pr
 1. Connect both devices to the same network. If connecting directly to the printer's Wi-Fi, [prepare the editor offline](./getting-started.md#using-the-editor-offline) before switching networks.
 2. Find the IP address in the printer's network settings, your router's device list or a printed network configuration page.
 3. Choose **Wi-Fi / LAN** and enter the address under **Network**. A host name such as the printer's `BRW….local` name also works.
-4. Check **Printer model**. If the preceding selection cannot use the network, the app selects the last network model or `E550W`. The browser cannot identify the device at that address.
+4. Check **Printer model**. If the preceding selection cannot use the network, the app selects the last network model or `E550W`. This selection is a preference, so verify the model on the printer.
 5. The app checks whether a device answers. If the browser requests permission to access your local network, choose **Allow** for a trusted printer.
-6. Click **Print**. Confirm the tape before the first job and whenever the width changes. The browser remembers the address and last job width locally. Project files and share links omit the address.
+6. For a PT-E550W, [set up automatic checks](#automatic-checks-for-the-pt-e550w) or confirm the tape manually for each job. Other models ask on the first job and when the width changes. Click **Print** when ready. The browser remembers the address and last job width locally. Project files and share links omit the address.
 
 ![Printer, Media and Network sections with Wi-Fi / LAN selected](./images/network-printing-section.png)
 
@@ -100,13 +100,28 @@ The browser sends the job as the body of an HTTP request to the printer's raw pr
 4. Join that Wi-Fi network on your computer or phone using the displayed password. Stay connected if your device reports no internet access.
 5. In **Network**, open **Connect to the E550W’s Wi-Fi** and select `192.168.118.1`. The app fills in **Printer address** and checks the connection. When using a router, enter the address assigned by the router instead.
 
+### Automatic Checks For The PT-E550W
+
+The optional extension checks the PT-E550W before every Wi-Fi / LAN job, including repeat prints, batches and `autoPrint`. A batch uses one check for the whole job. You can close the extension tab after setup.
+
+1. In the editor, select **Wi-Fi / LAN** and **PT-E550W**. Under **Network**, expand **Set up automatic checks** and select **Download extension (ZIP)**.
+2. Extract the ZIP to a folder you can keep. In the same browser profile, open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
+3. Open **PT-E550W · WLAN-Status** from the extensions menu. Enter the same private IPv4 address or single-label `.local` name as in **Printer address**. Select **Automatische Prüfung aktivieren** (enable automatic checks) and allow access to that printer. **Einmal lesen** only takes a manual reading.
+4. Save your project, reload the editor and select **Read status**. Check the displayed width and status against the printer. This sends no print job.
+
+Each job gets a fresh reading from the printer's status page and its Web Services for Devices (WSD) print service. The app checks for a matching tape width, a ready printer, an idle service and an empty queue. **Even with no tape installed, the PT-E550W can report `READY` and `Idle`.** The app also checks for `Empty` and `No Tape`.
+
+The app stops before sending if the cassette is missing or the wrong width, the cover is open, the printer is busy, or a configured check fails. If the cover readings disagree, the app checks again after one second. If a valid reading becomes more than five seconds old while the job waits for the connection, the app takes one fresh reading before sending. A previous **Read status** result never authorizes a later print.
+
+The hardware test covered firmware 1.32 with 18 mm and 9 mm cassettes, an open cover and an empty compartment. Check tape material and colors yourself. See [access and revocation](./security-and-privacy.md#optional-pt-e550w-extension) and [troubleshooting](./troubleshooting.md#pt-e550w-automatic-checks).
+
 ### Checking A Network Job
 
 **Check connection** repeats the reachability test. **Open printer web page** opens the printer's own interface in a new tab if the model provides one. The connection check alone cannot confirm the printer's identity, installed cassette or readiness.
 
 **"Print job sent" confirms handover only.** Check the device for a label or error. On the tested PT-E550W a width mismatch stopped printing and displayed "Bandkassette gewechselt!" in German. Clear the message on the printer. A job sent while the message is displayed may print after confirmation. The app queues a second job while the first connection is active.
 
-The browser cannot discover printers or read status through this transport. The PT-E550W exposes status through SNMP, its web page and WSD, but the browser cannot send SNMP broadcasts or read the printer's cross-origin responses. See the toolkit's [network interface reference](https://github.com/SunboX/labelprinterkit/blob/main/docs/network-interface.md) for the tested device and Node.js alternatives.
+The raw printing connection provides no status or discovery. The optional extension reads status separately over HTTP. It needs a known address and uses no SNMP. See the toolkit's [network interface reference](https://github.com/SunboX/labelprinterkit/blob/main/docs/network-interface.md) for the tested device and Node.js alternatives.
 
 ## Connection Method 4: Bluetooth Classic (SPP)
 

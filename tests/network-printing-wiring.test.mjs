@@ -52,10 +52,30 @@ describe('network printing wiring', () => {
             'networkHint',
             'networkHost',
             'networkInfo',
+            'networkSetup',
+            'networkStatus',
             'networkWebLink'
         ])
         for (const key of used) {
             assert.match(elements, new RegExp(`\\b${key}: safeRoot\\.querySelector\\('(\\[data-network-|\\.network-)`), key)
+        }
+    })
+
+    it('offers a local extension download, setup steps and a read-only status check', async () => {
+        const html = await readRepoFile('src/index.html')
+        assert.match(html, /<button type="button"[^>]+data-network-status[^>]+hidden/)
+        const setup = html.match(/<details[^>]+data-network-setup[^>]+hidden[^>]*>([\s\S]*?)<\/details>/)?.[1]
+        assert.ok(setup)
+        assert.match(setup, /href="\.\/labelprinter-wifi\.zip"[^>]*download/)
+        for (const locale of ['de', 'en']) {
+            const messages = JSON.parse(await readRepoFile(`src/i18n/${locale}.json`))
+            const instructions = messages.sidebar.network.setup
+            assert.match(instructions.install, /chrome:\/\/extensions/)
+            assert.match(instructions.install, /edge:\/\/extensions/)
+            assert.match(instructions.load, /manifest\.json/)
+            assert.match(instructions.activate, /Automatische Prüfung aktivieren/)
+            assert.ok(instructions.verify.includes(messages.network.status))
+            assert.match(messages.network.measurement, /\{\{width\}\}/)
         }
     })
 

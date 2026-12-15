@@ -67,6 +67,14 @@ export class ConnectionSettingsPanel {
     }
 
     /**
+     * @param {string} host
+     * @param {object} check Latest check for a network print.
+     */
+    showPrintCheck(host, check) {
+        this.#networkPrinterPanel.showPrintCheck(host, check)
+    }
+
+    /**
      * Restores the form fields from the state and shows the section of the selected backend.
      */
     syncFromState() {
@@ -84,7 +92,6 @@ export class ConnectionSettingsPanel {
         const backend = this.#els.mode.value
         this.#els.bleFields.hidden = backend !== 'ble'
         this.#els.serialHint.hidden = backend !== 'serial'
-        this.#networkPrinterPanel.setActive(backend === 'net')
         this.#syncPrinterModels()
     }
 
@@ -121,6 +128,8 @@ export class ConnectionSettingsPanel {
             this.#networkPrinterPanel.rememberPrinter?.(this.#state.printer)
         }
         this.#els.printer.value = this.#state.printer
+        // The status extension depends on the final model, including any network fallback.
+        this.#networkPrinterPanel.setActive(backend === 'net')
         this.#els.e550wGuide.hidden = backend !== 'net' || this.#state.printer !== 'E550W'
         this.#syncMediaOptions()
     }

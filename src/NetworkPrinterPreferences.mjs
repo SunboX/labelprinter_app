@@ -7,8 +7,8 @@ const NETWORK_PRINTER_STORAGE_KEY = 'labelprinter.app.network.printer.v1'
 /**
  * Remembers the network printer of this browser: its address, its model and the tape width of the last job sent to it.
  *
- * A browser cannot read anything back from a network printer, so what was used last is the only
- * knowledge the app has about the device. Nothing of this is written into projects.
+ * Last-job hints are local to the browser. Actual extension measurements are never persisted
+ * here or written to a project.
  */
 export class NetworkPrinterPreferences {
     #storage

@@ -104,7 +104,7 @@ function createStorage() {
 
 /**
  * Creates a PrintController wired to a network backend class.
- * @param {{ networkBackendClass: Function, host?: string, translate: Function, media?: string, backend?: string, answers?: boolean[], preferences?: NetworkPrinterPreferences }} options
+ * @param {{ networkBackendClass: Function, host?: string, translate: Function, media?: string, backend?: string, answers?: boolean[], preferences?: NetworkPrinterPreferences, networkStatus?: object, networkFetch?: Function, onNetworkCheck?: Function }} options
  * @returns {{ controller: PrintController, els: { print: { disabled: boolean } }, state: object, statusUpdates: Array<{ text: string, type: string }>, questions: string[], preferences: NetworkPrinterPreferences }}
  */
 function createHarness({
@@ -114,7 +114,10 @@ function createHarness({
     media = 'W18',
     backend = 'net',
     answers = [],
-    preferences
+    preferences,
+    networkStatus,
+    networkFetch,
+    onNetworkCheck
 }) {
     const els = { print: { disabled: false } }
     const statusUpdates = []
@@ -136,6 +139,9 @@ function createHarness({
         {
             networkBackendClass,
             networkPreferences,
+            networkStatus,
+            networkFetch,
+            onNetworkCheck,
             confirm: (message) => {
                 questions.push(message)
                 return answers.length ? answers.shift() : true
@@ -319,7 +325,7 @@ describe('print-controller network printing', () => {
         await sleep(100)
     })
 
-    it('does not ask again while the tape width stays the same', async () => {
+    it('requires a new manual check on each E550W job when no extension is available', async () => {
         const port = createSilentPort()
         const translate = await loadTranslate()
         const { controller, questions } = createHarness({ networkBackendClass: createBackendClass(port.fetch), translate })
@@ -329,7 +335,8 @@ describe('print-controller network printing', () => {
         await controller.print([{}])
         await sleep(100)
 
-        assert.equal(questions.length, 1)
+        assert.equal(questions.length, 2)
+        assert.match(questions[1], /Automatic checks are unavailable.*18 mm/)
         assert.equal(port.requests.length, 2)
     })
 
@@ -404,5 +411,180 @@ describe('print-controller network printing', () => {
             (key) => key
         )
         assert.equal(controller.networkBackendClass, WebNetworkBackend)
+    })
+})
+
+/** Simulate the real two-part PT-E550W reading without contacting any printer. */
+function measurement(host, change = {}) {
+    const now = Date.now()
+    const sample = {
+        startedAt: now,
+        htmlAt: now,
+        wsdAt: now,
+        display: 'READY',
+        level: 'ok',
+        media: 'Not Empty',
+        mediaName: '18mm(0.70")',
+        width: 18,
+        state: 'Idle',
+        reason: 'None',
+        queued: 0,
+        ...change
+    }
+    return { status: 'ready', host, sample }
+}
+
+describe('PT-E550W automatic network preflight', () => {
+    it('reads once per job after rendering, even for an unchanged width, blocking a changed cassette without any prompt', async () => {
+        const port = createSilentPort()
+        const events = []
+        const networkStatus = {
+            read(host) {
+                events.push(host)
+                return measurement(host, { width: events.length === 1 ? 18 : 9 })
+            }
+        }
+        const checks = []
+        const { controller, questions, statusUpdates, preferences } = createHarness({
+            networkBackendClass: createBackendClass(port.fetch),
+            translate: await loadTranslate(),
+            networkStatus,
+            onNetworkCheck: (host, check) => checks.push([host, check])
+        })
+        await controller.print([{}, {}])
+        assert.equal(statusUpdates.at(-1).type, 'success')
+        assert.equal(preferences.read().tapeWidth, 18)
+        await controller.print()
+        assert.deepEqual(events, ['192.168.0.50', '192.168.0.50'])
+        assert.deepEqual(questions, [])
+        assert.equal(port.requests.length, 1)
+        assert.equal(checks[0][1].sample.width, 18)
+        assert.equal(checks[1][1].error, 'print.networkMismatch')
+        assert.equal(statusUpdates.at(-1).type, 'error')
+        assert.match(statusUpdates.at(-1).text, /9 mm.*18 mm/)
+        await sleep(100)
+    })
+
+    it('stops before creating a backend for unusable, missing, stale or untrusted readings', async () => {
+        const cases = [
+            [{ media: 'Empty', mediaName: 'No Tape', width: null }, 'print.networkEmpty'],
+            [{ mediaName: 'No Tape' }, 'print.networkEmpty'],
+            [{ display: 'COVER OPEN', state: 'Stopped', reason: 'DoorOpen' }, 'print.networkCoverOpen'],
+            [{ display: 'ERROR', level: 'error' }, 'print.networkNotReady'],
+            [{ state: 'Processing' }, 'print.networkBusy'],
+            [{ queued: 2 }, 'print.networkBusy'],
+            [{ width: null }, 'print.networkCheckFailed'],
+            [{ width: 36 }, 'print.networkCheckFailed'],
+            [{ wsdAt: null, state: null }, 'print.networkCheckFailed'],
+            [{ startedAt: 1 }, 'print.networkCheckFailed'],
+            [{ htmlAt: Date.now() + 60000 }, 'print.networkCheckFailed'],
+            [{ media: 'Unknown' }, 'print.networkCheckFailed']
+        ]
+        for (const [changes, key] of cases) {
+            const created = []
+            const { controller, statusUpdates, questions, els } = createHarness({
+                networkBackendClass: createBackendClass(createSilentPort().fetch, created),
+                networkStatus: { read: (host) => measurement(host, changes) },
+                translate: (key) => key
+            })
+            await controller.print()
+            assert.deepEqual(statusUpdates.at(-1), { type: 'error', text: key }, JSON.stringify(changes))
+            assert.deepEqual(created, [])
+            assert.deepEqual(questions, [])
+            assert.equal(els.print.disabled, false)
+        }
+    })
+
+    it('never sends after a failed, denied, busy or cross-host reply, even for a remembered width', async () => {
+        for (const reply of [{ status: 'error' }, { status: 'denied' }, { status: 'busy' }, measurement('other.local')]) {
+            const created = []
+            const { controller, preferences, statusUpdates, questions } = createHarness({
+                networkBackendClass: createBackendClass(createSilentPort().fetch, created),
+                networkStatus: { read: () => reply },
+                translate: (key) => key
+            })
+            preferences.setTapeWidth('192.168.0.50', 18)
+            await controller.print()
+            assert.equal(statusUpdates.at(-1).type, 'error')
+            assert.deepEqual(created, [])
+            assert.deepEqual(questions, [])
+        }
+    })
+
+    it('blocks changes to the printer address or label settings during a read', async () => {
+        for (const change of [
+            { network: { host: 'printer.local' } },
+            { media: 'W9' },
+            { backend: 'usb' },
+            { printer: 'P750W' },
+            { resolution: 'HIGH' }
+        ]) {
+            const created = []
+            const { controller, state, statusUpdates } = createHarness({
+                networkBackendClass: createBackendClass(createSilentPort().fetch, created),
+                networkStatus: {
+                    read(host) {
+                        Object.assign(state, change)
+                        return measurement(host)
+                    }
+                },
+                translate: (key) => key
+            })
+            await controller.print()
+            assert.equal(statusUpdates.at(-1).text, 'print.networkChanged')
+            assert.deepEqual(created, [])
+        }
+    })
+
+    it('compares 3.5 mm tape with the 4 mm job code', async () => {
+        const port = createSilentPort()
+        const { controller, questions, statusUpdates } = createHarness({
+            networkBackendClass: createBackendClass(port.fetch),
+            networkStatus: { read: (host) => measurement(host, { width: 3.5, mediaName: '3.5mm' }) },
+            media: 'W3_5',
+            translate: await loadTranslate()
+        })
+        await controller.print()
+        assert.equal(statusUpdates.at(-1).type, 'success')
+        assert.equal(port.requests.length, 1)
+        assert.deepEqual(questions, [])
+        await sleep(100)
+    })
+
+    it('refreshes an expired reading after queuing, without sending a stale job or retrying real transport errors', async () => {
+        for (const wrongTape of [true, false]) {
+            let reads = 0
+            let rawCalls = 0
+            let latest
+            class DelayedBackend extends WebNetworkBackend {
+                /** Simulate a long wait after the preflight and before the toolkit starts the HTTP request. */
+                constructor(options) {
+                    super({ ...options, permissions: null })
+                    if (reads === 1) {
+                        latest.sample.startedAt -= 6000
+                    }
+                }
+            }
+            const { controller, statusUpdates, questions } = createHarness({
+                networkBackendClass: DelayedBackend,
+                networkStatus: {
+                    read(host) {
+                        reads++
+                        latest = measurement(host, { width: wrongTape && reads > 1 ? 9 : 18 })
+                        return latest
+                    }
+                },
+                networkFetch: async () => {
+                    rawCalls++
+                    throw new TypeError('Network unavailable')
+                },
+                translate: (key) => key
+            })
+            await printQuietly(controller)
+            assert.equal(reads, 2)
+            assert.equal(rawCalls, wrongTape ? 0 : 1)
+            assert.equal(statusUpdates.at(-1).type, 'error')
+            assert.deepEqual(questions, [])
+        }
     })
 })

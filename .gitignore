@@ -116,3 +116,4 @@ node_modules/
 
 .tmp/
 src/offline-assets.js
+src/labelprinter-wifi.zip

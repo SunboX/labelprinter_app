@@ -38,6 +38,8 @@ Choose a connection and model in the [printer guide](./docs/printers-and-connect
 
 Pair Bluetooth Classic printers in the computer's Bluetooth settings before printing. For each profile the app checks the selected tape and resolution before sending the job.
 
+**PT-E550W over Wi-Fi / LAN.** The [optional browser extension](./docs/printers-and-connections.md#automatic-checks-for-the-pt-e550w) reads the installed tape width and printer status before each job. Under **Network**, open **Set up automatic checks** to download the extension. Use **Read status** to verify setup without printing. Without the extension, confirm the tape manually for each PT-E550W network job.
+
 ## Parameters And Batch Printing
 
 - Placeholders use the Mustache-style format `{{parameter_name}}`.
@@ -102,7 +104,7 @@ Open:
 
 - `http://localhost:3000/`
 
-For static hosting, run `npm run build:offline` after installing the production dependencies and before uploading `src/` to the site root. The FTP workflow does this automatically. The local server generates the list on demand.
+For static hosting, run `npm run build:offline` after installing the production dependencies and before uploading `src/` to the site root. This builds the extension ZIP and the offline asset list. The FTP workflow does this automatically. The local server generates both on demand. To package just the extension, run `npm run build:extension` and extract `src/labelprinter-wifi.zip`.
 
 ## Test
 
@@ -118,7 +120,7 @@ This project is available under two licensing options:
 
 ### 1. Open-source license
 
-The software in this repository is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`).
+The app is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`). The separate [browser extension](./browser-extension/) is licensed under [GPL-3.0-or-later](./LICENSES/GPL-3.0-or-later.txt).
 
 You may use, modify, and distribute this project under the AGPL. If you modify the software and make it available to users over a network, the AGPL requires that those users can access the corresponding source code of the modified version.
 

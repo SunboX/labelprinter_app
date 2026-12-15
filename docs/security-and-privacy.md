@@ -65,7 +65,7 @@ Wi-Fi / LAN printing happens in the browser alone. No server of the app is invol
 What the page does:
 
 - It sends the print job as an HTTP request to TCP port `9100` of the address you entered.
-- For the connection check it sends one request to the printer's web server (port `80`) at the same address. The page cannot read the answer; it only learns whether something answered.
+- For **Check connection** it sends a request to the printer's web server (port `80`) at the same address. The page only learns whether something answered.
 - Both requests carry no cookies and no referrer.
 
 How it is restricted:
@@ -79,6 +79,14 @@ Data handling:
 - Projects and share links include the selected model ID and backend. The remembered network address, last network model preference and last job width remain local to the browser.
 - With `autoPrint`, a project link can start a print on the remembered network printer without a further prompt once local network access was granted (as it can on a USB printer that was granted before). Open only project links you trust.
 - **Open printer web page** opens the printer's own web page in a new tab without passing a referrer.
+
+### Optional PT-E550W Extension
+
+The [extension](./printers-and-connections.md#automatic-checks-for-the-pt-e550w) stores one approved printer address in local extension storage. The browser's host permission is separate from the page's local network permission. Enable access only for a trusted private IPv4 address or `.local` name. The printer uses unencrypted HTTP.
+
+Automatic checks are available to top-level pages on `https://labelprinter.app`, `https://www.labelprinter.app`, `http://localhost:3000` and `http://127.0.0.1:3000`. A page must supply the approved address. It can request a fresh reading even when the monitor tab is closed. It cannot change the approved address or specify arbitrary requests.
+
+The extension reads `/general/status.html` on port 80, checks the model and queries `/WebServices/PrinterService` for WSD status. It returns selected tape and status fields, queue length and timestamps. It sends no labels, credentials or cookies. To disable automatic access, open the extension, select the approved address and choose **Zugriff entfernen** (remove access).
 
 ## AI Assistant Endpoint
 

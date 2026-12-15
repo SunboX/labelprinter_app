@@ -1,0 +1,14 @@
+{
+    "manifest_version": 3,
+    "name": "PT-E550W · WLAN-Status",
+    "description": "Liest Bandbreite und Druckerstatus des Brother PT-E550W für die Labelprinter App vor dem WLAN-Druck.",
+    "version": "0.2.0",
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAno3gJD1yBzo+TQ2JAPY0D431/ouR/XroDvN6BkPpscAYPW0BQQ1YJ3smjbrnvC4OUkL7DTb5DvJNddc69+8T4ifDEha1D3AXDxrbaALuIE0UKfcMk01RfhreDmk6FzxXuQO8A2n2FZd3pWvY+nrVhETyiJb8Ar4jOMevmqM7GYvlHufqKdCn4TIzndtREvJHgkh62AFlDWmL8RyaXJ4NEGzGTslZjf0i/M1T1oUS1ctulagrhPlDJvROQoKbXipb3iCgRdeMG7VnjTgV9sGjm1UYpeT/VhxpLdslSwobyRFEMUjmMK1YfPWrUsvh4dMnjeqnYmSwI5KaYuX1MQW//wIDAQAB",
+    "action": { "default_title": "Druckerstatus und automatische Prüfung" },
+    "background": { "service_worker": "Worker.mjs", "type": "module" },
+    "permissions": ["storage"],
+    "optional_host_permissions": ["http://*:80/*"],
+    "externally_connectable": {
+        "matches": ["https://labelprinter.app/*", "https://www.labelprinter.app/*", "http://localhost/*", "http://127.0.0.1/*"]
+    }
+}

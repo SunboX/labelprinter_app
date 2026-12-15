@@ -34,6 +34,9 @@ jobs:
             src:
               - 'src/**'
               - 'tools/OfflineAssets.mjs'
+              - 'browser-extension/**'
+              - 'LICENSES/GPL-3.0-or-later.txt'
+              - 'tools/ExtensionPackage.mjs'
             api:
               - 'api/**'
             docs:

@@ -118,6 +118,13 @@ Checks:
 - Ensure printer is in pairing/advertising mode.
 - Verify browser supports WebBluetooth in secure context (`https` or `localhost`).
 
+## PT-E550W Automatic Checks
+
+- **Read status** is available with **Wi-Fi / LAN** and **PT-E550W** selected. **Check connection** only checks whether a device responds.
+- If the app asks for manual confirmation, [install and enable the extension](./printers-and-connections.md#automatic-checks-for-the-pt-e550w) in the same browser profile. Use the same address in the editor and extension. Switching between a router and Wireless Direct may change it. Select **Automatische Prüfung aktivieren** again after an address change or permission loss.
+- If a configured check fails, wait for any active status read to finish and try **Read status**. The printer's status page and WSD service must both respond. A previous successful reading cannot release a blocked job.
+- If the printer says `READY` with no tape, check the cassette. Close the cover fully and verify that **Width** matches the installed tape. Start the job again once the printer is idle.
+
 ## Network Printer Not Reachable Or Not Printing
 
 Symptoms:
@@ -132,7 +139,7 @@ Checks:
 - If the printer has a web interface, click **Open printer web page**. Check that the printer is on and connected to the same network as the computer. Guest Wi-Fi and client isolation may block the connection. The web interface and raw print port can be available independently.
 - On the hosted HTTPS app use Chrome or Edge 142 or newer. Firefox and Safari block requests from an HTTPS page to a device on the local network.
 - If the browser asked for access to the local network and you declined, allow it again: click the icon left of the address bar, open the site settings and set the local network permission to **Allow**.
-- "Print job sent" only means that the printer took the job. The app gets no feedback from the printer on this connection. Look at the printer display for a wrong tape width, an empty cassette or an open cover, and compare the loaded tape with the **Width** setting.
+- "Print job sent" confirms handover only. The raw port provides no completion message, even when the extension checked the printer before sending. Check the output and printer display before retrying.
 - The tested PT-E550W shows "Bandkassette gewechselt!" (or the matching message in its display language) when the job was made for another tape width than the loaded one. Nothing is printed. Confirm the message on the printer, then change **Width** or load the matching tape. A job you sent while the message was shown is printed after the confirmation.
 - The **Printer model** list is shorter than usual: with `Wi-Fi / LAN` only models with a network interface are offered.
 - A second print waits until the first one has finished, because the printer serves one connection at a time.

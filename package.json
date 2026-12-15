@@ -1,12 +1,13 @@
 {
     "name": "labelprinter-app",
-    "version": "1.4.2",
+    "version": "1.5.0",
     "description": "Browser label printer application built on top of labelprinterkit",
     "license": "AGPL-3.0-or-later",
     "type": "module",
     "scripts": {
         "start": "node src/server.mjs",
-        "build:offline": "node tools/OfflineAssets.mjs",
+        "build:extension": "node tools/ExtensionPackage.mjs",
+        "build:offline": "npm run build:extension && node tools/OfflineAssets.mjs",
         "test": "node --test"
     },
     "devDependencies": {
@@ -16,6 +17,7 @@
     "dependencies": {
         "@w3c/webmcp-polyfill": "0.2.0",
         "dotenv": "^16.4.7",
+        "fflate": "0.8.4",
         "interactjs": "^1.10.27",
         "jsbarcode": "^3.12.1",
         "labelprinterkit-web": "git+ssh://git@github.com/SunboX/labelprinterkit.git#5f8ff3b1491c42f6deb7302c4a1b358fbf0b7f36",

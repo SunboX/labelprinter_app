@@ -115,7 +115,16 @@
                 "join": "On your computer or phone, join that network with the password. Stay connected even without internet access.",
                 "address": "Select the IP address below to fill in the printer address and check the connection."
             },
-            "directHint": "The print job goes straight from this browser to the printer. On an HTTPS page, Chrome or Edge (version 142 or newer) asks once whether the page may reach devices on your local network. The app cannot read the loaded tape this way: the printer checks the width itself and, with another tape, prints nothing and shows a message that has to be confirmed on the device.",
+            "setup": {
+                "title": "Set up automatic checks",
+                "intro": "The extension checks the tape width and printer status before each Wi-Fi print. Without it, check the tape yourself.",
+                "download": "Download extension (ZIP)",
+                "install": "Extract the ZIP. Open chrome://extensions or edge://extensions and turn on Developer mode.",
+                "load": "Choose “Load unpacked” and select the folder containing manifest.json.",
+                "activate": "Open “PT-E550W · WLAN-Status” from the extensions menu. Enter the same private IP address or .local name as above. Select “Automatische Prüfung aktivieren” and allow access to the printer.",
+                "verify": "Save your project and reload this page. Select “Read status” to check the setup without printing."
+            },
+            "directHint": "Your browser sends the job directly to the printer. On HTTPS, allow Chrome or Edge (version 142 or later) to access your local network.",
             "hint": "Visible when Wi-Fi / LAN is selected."
         },
         "ble": {
@@ -129,6 +138,13 @@
     },
     "network": {
         "check": "Check connection",
+        "status": "Read status",
+        "reading": "Reading …",
+        "measurement": "Last checked at {{time}} · {{width}} mm · {{display}} · {{state}}",
+        "unavailable": "The extension is unavailable. Set up automatic checks or check the tape and printer yourself.",
+        "unconfigured": "Enable automatic checks for {{host}} in the extension.",
+        "busy": "The extension is already reading the printer status. Try again in a moment.",
+        "failed": "Cannot read the status. Check the printer address, connection and extension.",
         "checking": "Checking...",
         "openWebInterface": "Open printer web page",
         "reachable": "A device answers at {{host}}.",
@@ -366,6 +382,16 @@
         "requestingDevice": "Requesting {{backend}} device...",
         "networkSending": "Sending the print job to {{host}}...",
         "networkHostMissing": "Enter the address of the network printer first.",
+        "networkChecking": "Checking tape width and printer status at {{host}}…",
+        "networkCoverOpen": "The printer cover is open. Close it and try again.",
+        "networkEmpty": "No tape loaded. Insert a matching tape cassette.",
+        "networkBusy": "The printer is busy. Wait for the previous job to finish.",
+        "networkNotReady": "The printer is not ready ({{status}}). Check the printer display.",
+        "networkMismatch": "The printer has {{loaded}} mm tape. This job needs {{expected}} mm. Change the tape or adjust the label width.",
+        "networkCheckFailed": "Could not verify the tape width and printer status. Check the printer and extension. No job was sent.",
+        "networkAccessDenied": "Allow access to the printer address again in the extension.",
+        "networkChanged": "The print settings or printer address changed. Start the print again.",
+        "networkManualConfirm": "Automatic checks are unavailable. Is the printer at {{host}} ready with {{width}} mm tape loaded? Print without an automatic check?",
         "networkTapeConfirmFirst": "The app cannot read over Wi-Fi which tape is in the printer. This label needs {{width}} mm tape. Is {{width}} mm tape loaded in the printer at {{host}}?",
         "networkTapeConfirmChanged": "The last job for the printer at {{host}} was for {{lastWidth}} mm tape. This label needs {{width}} mm tape. Is {{width}} mm tape loaded now?",
         "networkTapeCanceled": "Printing cancelled. Change the width setting or load the matching tape.",

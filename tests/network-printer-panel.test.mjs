@@ -78,7 +78,7 @@ function createBackendClass(probeResults = []) {
 
 /**
  * Builds a panel with fake elements.
- * @param {{ storage?: object, probeResults?: Array<any>, host?: string }} [options={}]
+ * @param {{ storage?: object, probeResults?: Array<any>, host?: string, networkStatus?: object }} [options={}]
  * @returns {{ panel: NetworkPrinterPanel, els: Record<string, any>, state: object, statuses: Array<{ text: string, type: string }>, probes: string[], storage: object }}
  */
 function createHarness(options = {}) {
@@ -88,6 +88,8 @@ function createHarness(options = {}) {
         networkHost: createElement(),
         networkDirectHost: createElement(),
         networkCheck: createElement(),
+        networkSetup: createElement(),
+        networkStatus: createElement(),
         networkWebLink: createElement(),
         networkInfo: createElement()
     }
@@ -99,9 +101,9 @@ function createHarness(options = {}) {
     const panel = new NetworkPrinterPanel(
         els,
         state,
-        (key, params = {}) => (params.host ? `${key}|${params.host}` : key),
+        (key, params = {}) => [key, params.host, params.width, params.display, params.state].filter(Boolean).join('|'),
         (text, type) => statuses.push({ text, type }),
-        { backendClass, storage }
+        { backendClass, storage, networkStatus: options.networkStatus }
     )
     panel.bind()
     return { panel, els, state, statuses, probes, storage }
@@ -363,5 +365,160 @@ describe('network printer panel', () => {
         panel.setActive(true)
         await panel.selectHost('192.168.0.50')
         assert.equal(state.network.host, '192.168.0.50')
+    })
+})
+
+describe('PT-E550W status extension in the sidebar', () => {
+    const host = 'printer.local'
+    const sample = {
+        htmlAt: Date.now(),
+        wsdAt: Date.now(),
+        display: 'READY',
+        level: 'ok',
+        media: 'Not Empty',
+        mediaName: '9mm(0.35")',
+        width: 9,
+        state: 'Idle',
+        reason: 'None',
+        queued: 0
+    }
+
+    it('replaces manual results with the latest preflight only for the selected printer', () => {
+        const { panel, els, state } = createHarness({ host })
+        state.printer = 'E550W'
+        panel.setActive(true)
+        panel.showPrintCheck(host, { sample })
+        assert.equal(els.networkInfo.textContent, 'network.measurement|9|READY|Idle')
+        panel.showPrintCheck('other.local', { error: 'print.networkMismatch' })
+        assert.equal(els.networkInfo.dataset.type, 'success')
+        panel.showPrintCheck(host, { error: 'print.networkMismatch' })
+        assert.equal(els.networkInfo.dataset.type, 'error')
+        assert.equal(els.networkInfo.textContent, 'print.networkMismatch')
+        panel.showPrintCheck(host, { manual: true })
+        assert.equal(els.networkInfo.hidden, true)
+    })
+
+    it('can read a newly typed host directly without an extra reachability request', async () => {
+        const reads = []
+        const networkStatus = {
+            async read(address) {
+                reads.push(address)
+                return { host, status: 'ready', sample }
+            }
+        }
+        const { panel, els, state, probes } = createHarness({ networkStatus })
+        state.printer = 'E550W'
+        panel.setActive(true)
+        assert.equal(els.networkStatus.disabled, true)
+        els.networkHost.value = 'http://printer.local/'
+        els.networkHost.listeners.input()
+        assert.equal(els.networkStatus.disabled, false)
+        await els.networkStatus.listeners.click()
+        await els.networkHost.listeners.change()
+        assert.equal(els.networkHost.value, host)
+        assert.equal(state.network.host, host)
+        assert.deepEqual(reads, [host])
+        assert.deepEqual(probes, [])
+
+        els.networkHost.value = 'not a host'
+        els.networkHost.listeners.input()
+        await els.networkStatus.listeners.click()
+        assert.equal(state.network.host, '')
+        assert.equal(els.networkStatus.disabled, true)
+        assert.deepEqual(reads, [host])
+    })
+
+    it('only reads on demand for the network E550W and never treats the reading as a print', async () => {
+        const reads = []
+        const networkStatus = {
+            async read(address) {
+                reads.push(address)
+                return { host, status: 'ready', sample }
+            }
+        }
+        const { panel, els, state, storage, probes } = createHarness({ host, networkStatus })
+        state.printer = 'E550W'
+        panel.setActive(false)
+        assert.equal(els.networkSetup.hidden, true)
+        assert.equal(els.networkStatus.hidden, true)
+        await els.networkStatus.listeners.click()
+        state.printer = 'P750W'
+        panel.setActive(true)
+        assert.equal(els.networkSetup.hidden, true)
+        assert.equal(els.networkStatus.hidden, true)
+        await els.networkStatus.listeners.click()
+        state.printer = 'E550W'
+        panel.setActive(true)
+        assert.equal(els.networkSetup.hidden, false)
+        assert.equal(els.networkStatus.hidden, false)
+        assert.deepEqual(reads, [])
+        await els.networkStatus.listeners.click()
+        assert.deepEqual(reads, [host])
+        assert.deepEqual(probes, [])
+        assert.equal(els.networkInfo.textContent, 'network.measurement|9|READY|Idle')
+        assert.equal(els.networkInfo.dataset.type, 'success')
+        assert.equal(storage.getItem(STORAGE_KEY), null)
+        state.printer = 'P750W'
+        panel.setActive(true)
+        assert.equal(els.networkInfo.hidden, true)
+    })
+
+    it('distinguishes an empty printer reporting READY from an open cover and setup or transport issues', async () => {
+        const results = [
+            [{ status: 'ready', host, sample: { ...sample, media: 'Empty', mediaName: 'No Tape', width: null } }, 'print.networkEmpty'],
+            [{ status: 'ready', host, sample: { ...sample, display: 'COVER OPEN', state: 'Stopped', reason: 'DoorOpen' } }, 'print.networkCoverOpen'],
+            [{ status: 'unavailable' }, 'network.unavailable'],
+            [{ status: 'unconfigured' }, 'network.unconfigured'],
+            [{ status: 'denied' }, 'print.networkAccessDenied'],
+            [{ status: 'busy' }, 'network.busy'],
+            [{ status: 'error' }, 'network.failed'],
+            [{ status: 'ready', host: 'different.local', sample }, 'network.failed']
+        ]
+        for (const [result, expected] of results) {
+            const { panel, els, state } = createHarness({ host, networkStatus: { read: async () => result } })
+            state.printer = 'E550W'
+            panel.setActive(true)
+            await els.networkStatus.listeners.click()
+            assert.equal(els.networkInfo.textContent.split('|')[0], expected)
+            assert.equal(els.networkInfo.dataset.type, 'error')
+        }
+    })
+
+    it('ignores a late response after editing the host or switching the model or backend', async () => {
+        for (const change of ['host', 'model', 'backend']) {
+            let finish
+            let reads = 0
+            const networkStatus = {
+                read() {
+                    reads += 1
+                    return new Promise((resolve) => (finish = resolve))
+                }
+            }
+            const { panel, els, state, statuses } = createHarness({ host, networkStatus })
+            state.printer = 'E550W'
+            panel.setActive(true)
+            const reading = els.networkStatus.listeners.click()
+            assert.equal(els.networkStatus.disabled, true)
+            assert.equal(els.networkStatus.textContent, 'network.reading')
+            const duplicate = els.networkStatus.listeners.click()
+            assert.equal(reads, 1)
+            await duplicate
+            if (change === 'host') {
+                els.networkHost.value = 'draft'
+                els.networkHost.listeners.input()
+            } else if (change === 'model') {
+                state.printer = 'P750W'
+                panel.setActive(true)
+            } else {
+                panel.setActive(false)
+            }
+            finish({ host, status: 'ready', sample })
+            await reading
+            assert.deepEqual(statuses, [])
+            assert.equal(els.networkInfo.hidden, true)
+            if (change === 'host') {
+                assert.equal(els.networkHost.value, 'draft')
+            }
+        }
     })
 })

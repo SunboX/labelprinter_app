@@ -1,0 +1,116 @@
+<!--
+SPDX-FileCopyrightText: 2026 André Fiedler
+
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>WLAN-Druckerstatus · Labelprinter App</title>
+        <link rel="stylesheet" href="monitor.css" />
+    </head>
+    <body>
+        <main>
+            <header>
+                <p class="product">Labelprinter App · Brother PT-E550W</p>
+                <h1>Druckerstatus über WLAN</h1>
+                <p>Die Messung liest nur den Status aus. Sie sendet keinen Druckauftrag und ändert keine Einstellungen.</p>
+            </header>
+
+            <section aria-label="Status abfragen">
+                <form id="device">
+                    <div class="address">
+                        <label for="host">Druckeradresse</label>
+                        <input
+                            id="host"
+                            type="text"
+                            placeholder="192.168.0.50"
+                            required
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            aria-describedby="format"
+                        />
+                    </div>
+                    <button id="read" type="submit">Einmal lesen</button>
+                    <button id="watch" type="button">30 s beobachten</button>
+                    <button id="forget" type="button">Zugriff entfernen</button>
+                    <p id="format">Private IPv4-Adresse oder Name mit der Endung .local, ohne http:// und Pfad.</p>
+                </form>
+
+                <p id="notice" role="status">
+                    Gib die Adresse ein und starte eine Messung. Der Browser fragt beim ersten Zugriff nach deiner Erlaubnis.
+                </p>
+
+                <dl>
+                    <div>
+                        <dt>Eingelegtes Band</dt>
+                        <dd id="width">–</dd>
+                    </div>
+                    <div>
+                        <dt>Druckeranzeige</dt>
+                        <dd id="display">–</dd>
+                    </div>
+                    <div>
+                        <dt>WSD-Status</dt>
+                        <dd id="wsd">–</dd>
+                    </div>
+                    <div>
+                        <dt>Grund</dt>
+                        <dd id="reason">–</dd>
+                    </div>
+                </dl>
+
+                <div class="sharing">
+                    <div>
+                        <h2>Vor jedem WLAN-Druck prüfen</h2>
+                        <p id="automaticStatus" role="status">Freigabe wird geprüft …</p>
+                        <p id="access">
+                            Die Labelprinter App darf Bandbreite und Status an der eingegebenen Adresse auch bei geschlossenem Tab abfragen.
+                            Die Freigabe gilt für einen Drucker. Mit „Zugriff entfernen“ hebst du sie auf.
+                        </p>
+                        <details>
+                            <summary>Welche Seiten dürfen den Status lesen?</summary>
+                            <p>
+                                https://labelprinter.app und https://www.labelprinter.app sowie die lokale App unter http://localhost:3000
+                                und http://127.0.0.1:3000.
+                            </p>
+                        </details>
+                    </div>
+                    <button id="enable" type="button" aria-describedby="automaticStatus access">Automatische Prüfung aktivieren</button>
+                </div>
+            </section>
+
+            <section aria-labelledby="log">
+                <div class="log-header">
+                    <h2 id="log">Messprotokoll</h2>
+                    <button id="save" type="button" disabled>JSON herunterladen</button>
+                </div>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Messwerte im Zeitverlauf">
+                    <table aria-labelledby="log">
+                        <thead>
+                            <tr>
+                                <th scope="col">Zeit</th>
+                                <th scope="col">Band</th>
+                                <th scope="col">Anzeige</th>
+                                <th scope="col">Medienstatus</th>
+                                <th scope="col">WSD</th>
+                                <th scope="col">Grund</th>
+                                <th scope="col">Warteschlange</th>
+                            </tr>
+                        </thead>
+                        <tbody id="samples"></tbody>
+                    </table>
+                </div>
+                <p class="empty">Noch keine Messwerte.</p>
+                <p class="hint">
+                    „Idle“ bedeutet, dass der Drucker gerade inaktiv ist. Ob ein bestimmtes Etikett gedruckt wurde, bleibt offen.
+                </p>
+            </section>
+        </main>
+        <script type="module" src="Monitor.mjs"></script>
+    </body>
+</html>

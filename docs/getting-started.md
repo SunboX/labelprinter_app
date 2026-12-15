@@ -32,6 +32,8 @@ Clearing site data or switching browsers or domains requires preparing offline a
 
 Detailed setup instructions and connection requirements are in [printers-and-connections.md](./printers-and-connections.md).
 
+For a PT-E550W on Wi-Fi, open **Network → Set up automatic checks** and follow the [extension setup](./printers-and-connections.md#automatic-checks-for-the-pt-e550w). Select **Read status** to check the installed width without printing. The extension takes a new reading before each job. Without setup, you confirm each PT-E550W network job manually.
+
 ## 3. Add Objects To The Label
 
 1. Go to the **Objects** panel.

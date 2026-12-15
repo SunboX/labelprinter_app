@@ -115,7 +115,16 @@
                 "join": "Wähle dieses WLAN am Computer oder Handy und gib das Passwort ein. Bleib auch ohne Internet verbunden.",
                 "address": "Wähle die IP-Adresse unten aus. Die App trägt sie ein und prüft die Verbindung."
             },
-            "directHint": "Der Druckauftrag geht direkt von diesem Browser an den Drucker. Auf einer HTTPS-Seite fragt Chrome oder Edge (ab Version 142) einmal, ob die Seite Geräte in deinem lokalen Netzwerk erreichen darf. Das eingelegte Band kann die App auf diesem Weg nicht auslesen: Der Drucker prüft die Breite selbst, druckt bei anderem Band nicht und zeigt eine Meldung, die am Gerät bestätigt werden muss.",
+            "setup": {
+                "title": "Automatische Prüfung einrichten",
+                "intro": "Die Erweiterung prüft vor jedem WLAN-Druck die Bandbreite und den Druckerstatus. Ohne Erweiterung prüfst du das Band selbst.",
+                "download": "Erweiterung herunterladen (ZIP)",
+                "install": "Entpacke die ZIP-Datei. Öffne chrome://extensions oder edge://extensions und aktiviere den Entwicklermodus.",
+                "load": "Klicke auf „Entpackte Erweiterung laden“ und wähle den Ordner mit der Datei manifest.json aus.",
+                "activate": "Öffne „PT-E550W · WLAN-Status“ im Erweiterungsmenü. Gib dieselbe private IP-Adresse oder denselben .local-Namen wie oben ein. Wähle „Automatische Prüfung aktivieren“ und erlaube den Zugriff auf den Drucker.",
+                "verify": "Speichere dein Projekt und lade diese Seite neu. Mit „Status lesen“ kannst du die Einrichtung ohne Druckauftrag testen."
+            },
+            "directHint": "Dein Browser sendet den Auftrag direkt an den Drucker. Erlaube bei HTTPS den Zugriff auf das lokale Netzwerk in Chrome oder Edge ab Version 142.",
             "hint": "Sichtbar, wenn WLAN / LAN ausgewählt ist."
         },
         "ble": {
@@ -129,6 +138,13 @@
     },
     "network": {
         "check": "Verbindung prüfen",
+        "status": "Status lesen",
+        "reading": "Lese Status …",
+        "measurement": "Zuletzt geprüft um {{time}} Uhr · {{width}} mm · {{display}} · {{state}}",
+        "unavailable": "Die Erweiterung ist nicht erreichbar. Richte die automatische Prüfung ein oder prüfe das Band und den Drucker selbst.",
+        "unconfigured": "Aktiviere die automatische Prüfung für {{host}} in der Erweiterung.",
+        "busy": "Die Erweiterung liest bereits den Druckerstatus. Versuche es gleich noch einmal.",
+        "failed": "Der Status lässt sich nicht auslesen. Prüfe die Druckeradresse, die Verbindung und die Erweiterung.",
         "checking": "Prüfe...",
         "openWebInterface": "Druckerwebseite öffnen",
         "reachable": "Unter {{host}} antwortet ein Gerät.",
@@ -366,6 +382,16 @@
         "requestingDevice": "{{backend}}-Gerät wird angefordert...",
         "networkSending": "Druckauftrag wird an {{host}} gesendet...",
         "networkHostMissing": "Bitte zuerst die Adresse des Netzwerkdruckers eingeben.",
+        "networkChecking": "Prüfe Bandbreite und Druckerstatus für {{host}} …",
+        "networkCoverOpen": "Der Deckel am Drucker ist offen. Schließe ihn und versuche es erneut.",
+        "networkEmpty": "Kein Band eingelegt. Setze eine passende Bandkassette ein.",
+        "networkBusy": "Der Drucker ist beschäftigt. Warte, bis der letzte Auftrag abgeschlossen ist.",
+        "networkNotReady": "Der Drucker ist nicht bereit ({{status}}). Prüfe die Anzeige am Gerät.",
+        "networkMismatch": "Eingelegt sind {{loaded}} mm. Dieser Auftrag benötigt {{expected}} mm. Wechsle das Band oder passe die Breite an.",
+        "networkCheckFailed": "Bandbreite und Druckerstatus ließen sich nicht sicher prüfen. Prüfe den Drucker und die Erweiterung. Es wurde kein Auftrag gesendet.",
+        "networkAccessDenied": "Gib die Druckeradresse in der Erweiterung erneut frei.",
+        "networkChanged": "Die Druckeinstellungen oder die Adresse haben sich geändert. Starte den Druck erneut.",
+        "networkManualConfirm": "Die automatische Prüfung ist nicht verfügbar. Ist der Drucker unter {{host}} bereit und ist ein {{width}}-mm-Band eingelegt? Ohne automatische Prüfung drucken?",
         "networkTapeConfirmFirst": "Die App kann über WLAN nicht auslesen, welches Band im Drucker liegt. Dieses Label braucht {{width}}-mm-Band. Ist im Drucker unter {{host}} {{width}}-mm-Band eingelegt?",
         "networkTapeConfirmChanged": "Der letzte Auftrag an den Drucker unter {{host}} war für {{lastWidth}}-mm-Band. Dieses Label braucht {{width}}-mm-Band. Ist jetzt {{width}}-mm-Band eingelegt?",
         "networkTapeCanceled": "Druck abgebrochen. Ändere die Breite oder lege das passende Band ein.",

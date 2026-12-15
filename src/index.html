@@ -181,11 +181,36 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         </div>
                         <div class="network-actions">
                             <button type="button" class="ghost" data-network-check data-i18n="network.check">Check connection</button>
+                            <button type="button" class="ghost" data-network-status data-i18n="network.status" hidden>Read status</button>
                             <a class="network-link" data-network-web-link target="_blank" rel="noopener noreferrer" data-i18n="network.openWebInterface" hidden>Open printer web page</a>
                         </div>
                         <p class="network-info small" data-network-info aria-live="polite" hidden></p>
+                        <details class="network-direct-guide network-setup" data-network-setup hidden>
+                            <summary data-i18n="sidebar.network.setup.title">Set up automatic checks</summary>
+                            <p data-i18n="sidebar.network.setup.intro">
+                                The extension checks the tape width and printer status before each Wi-Fi print. Without it, check the tape yourself.
+                            </p>
+                            <a class="network-link" href="./labelprinter-wifi.zip" data-network-download download data-i18n="sidebar.network.setup.download">
+                                Download extension (ZIP)
+                            </a>
+                            <ol>
+                                <li data-i18n="sidebar.network.setup.install">
+                                    Extract the ZIP. Open chrome://extensions or edge://extensions and turn on Developer mode.
+                                </li>
+                                <li data-i18n="sidebar.network.setup.load">
+                                    Choose “Load unpacked” and select the folder containing manifest.json.
+                                </li>
+                                <li data-i18n="sidebar.network.setup.activate">
+                                    Open “PT-E550W · WLAN-Status” from the extensions menu. Enter the same private IP address or .local name as above.
+                                    Select “Automatische Prüfung aktivieren” and allow access to the printer.
+                                </li>
+                                <li data-i18n="sidebar.network.setup.verify">
+                                    Save your project and reload this page. Select “Read status” to check the setup without printing.
+                                </li>
+                            </ol>
+                        </details>
                         <p class="muted small" data-i18n="sidebar.network.directHint">
-                            The print job goes straight from this browser to the printer. On an HTTPS page, Chrome or Edge (version 142 or newer) asks once whether the page may reach devices on your local network. The app cannot read the loaded tape this way: the printer checks the width itself and, with another tape, prints nothing and shows a message that has to be confirmed on the device.
+                            Your browser sends the job directly to the printer. On HTTPS, allow Chrome or Edge (version 142 or later) to access your local network.
                         </p>
                     </div>
                     <p class="muted small" data-network-hint data-i18n="sidebar.network.hint">Visible when Wi-Fi / LAN is selected.</p>
