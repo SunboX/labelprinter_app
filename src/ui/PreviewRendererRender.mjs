@@ -10,6 +10,7 @@ import { Media } from '../PrinterMedia.mjs'
 import { PreviewRendererCanvasBuild } from './PreviewRendererCanvasBuild.mjs'
 import { PreviewGroupResizeSupport } from './PreviewGroupResizeSupport.mjs'
 import { AlignmentUtils } from '../AlignmentUtils.mjs'
+import { FontReadiness } from '../FontReadiness.mjs'
 
 /**
  * Preview rendering and overlay drawing layer.
@@ -64,16 +65,21 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
             }
             const tapeOffset = labelTagRectWidth ? labelTagRectWidth + labelTagGap : 0
             let maxPreviewWidthPx = 0
+            let isCompact = false
             if (this.els.canvasWrap) {
                 const wrapStyles = window.getComputedStyle(this.els.canvasWrap)
                 const paddingLeft = Number.parseFloat(wrapStyles.paddingLeft) || 0
                 const paddingRight = Number.parseFloat(wrapStyles.paddingRight) || 0
                 maxPreviewWidthPx = Math.max(0, this.els.canvasWrap.clientWidth - paddingLeft - paddingRight - tapeOffset)
+                // The stylesheet decides at which window width the page has only one column.
+                isCompact = wrapStyles.getPropertyValue?.('--preview-layout').trim() === 'compact'
             }
             const { displayWidthMm, displayHeightMm, pxPerMm } = PreviewLayoutUtils.computePreviewMetrics(
                 labelMmWidth,
                 labelMmHeight,
-                maxPreviewWidthPx
+                maxPreviewWidthPx,
+                0,
+                isCompact
             )
             const zoomFactor = ZoomUtils.clampZoom(this.state.zoom ?? 1)
             const effectivePxPerMm = pxPerMm * zoomFactor
@@ -198,6 +204,7 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
             this._syncInlineTextEditor()
             this._updateOverlayCanvas(previewRect, wrapRect)
             this._drawOverlay()
+            void this._renderAgainWithFonts()
         } catch (err) {
             console.error(err)
             this.setStatus(this.translate('preview.failed'), 'error')
@@ -206,6 +213,19 @@ export class PreviewRendererRender extends PreviewRendererCanvasBuild {
             if (this._previewQueued) {
                 this.render()
             }
+        }
+    }
+
+    /**
+     * Repeats the drawing when web fonts arrive that were still loading.
+     * @returns {Promise<void>}
+     */
+    async _renderAgainWithFonts() {
+        const usages = FontReadiness.collectUsages(this.state.items, this._templateValues)
+        // The rulers and placeholders use the font of the app.
+        usages.push({ font: '10px Barlow', text: '0' })
+        if (await FontReadiness.load(usages)) {
+            await this.render()
         }
     }
 

@@ -23,13 +23,24 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <link rel="stylesheet" href="./style.css" />
     </head>
 <body>
+    <section class="analytics-consent" aria-labelledby="analytics-title" data-analytics-consent hidden>
+        <h2 class="section-title" id="analytics-title" data-i18n="analytics.title">Optional analytics</h2>
+        <p data-i18n="analytics.description">
+            May we measure how you use the app? This helps us improve it. Our own analytics service sets no cookies, but it recognizes your browser and device by their characteristics (fingerprinting). The app works without it. You can change your choice at the bottom of the page.
+        </p>
+        <a href="/privacy.html" data-legal-document data-i18n="legal.privacy">Privacy policy</a>
+        <div class="analytics-actions">
+            <button type="button" data-analytics-decline data-i18n="analytics.decline">Decline analytics</button>
+            <button type="button" data-analytics-accept data-i18n="analytics.accept">Allow analytics</button>
+        </div>
+    </section>
     <div class="app-shell">
         <header class="topbar">
             <div class="brand">
                 <img class="brand-mark" src="./assets/labelprinter-icon.svg" alt="Labelprinter App icon" />
                 <div class="brand-text">
                     <div class="brand-name" data-i18n="app.title">Labelprinter App</div>
-                    <span class="offline-status" role="status" data-offline-status hidden></span>
+                    <span class="offline-status" role="status" data-offline-status></span>
                 </div>
             </div>
                 <div class="toolbar">
@@ -40,7 +51,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                             <option value="de" data-i18n="locale.de">Deutsch</option>
                         </select>
                     </div>
-                    <div class="toolbar-group">
+                    <div class="toolbar-group actions-group">
                         <button class="ghost" data-save-project data-i18n="toolbar.save">Save</button>
                         <button class="ghost" data-load-project data-i18n="toolbar.load">Load</button>
                         <button
@@ -78,7 +89,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         </button>
                         <input type="file" accept="application/json" data-load-input hidden />
                     </div>
-                    <div class="toolbar-group">
+                    <div class="toolbar-group print-group">
                         <button class="primary" data-print data-i18n="toolbar.print">Print</button>
                     </div>
                 </div>
@@ -86,7 +97,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
         <div class="main-grid">
             <aside class="sidebar rail">
-                <div class="section">
+                <div class="section printer-section">
                     <div class="section-title" data-i18n="sidebar.printer.title">Printer</div>
                     <div class="field">
                         <label for="backend" data-i18n="sidebar.printer.backend">Backend</label>
@@ -107,7 +118,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     </div>
                 </div>
 
-                <div class="section">
+                <div class="section media-section">
                     <div class="section-title" data-i18n="sidebar.media.title">Media</div>
                     <div class="field">
                         <label for="media" data-i18n="sidebar.media.width">Width</label>
@@ -353,7 +364,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         <div class="canvas-wrap">
                             <div class="label-width-tag" data-label-width></div>
                             <div class="label-plate">
-                                <canvas data-preview></canvas>
+                                <canvas data-preview width="1" height="1"></canvas>
                             </div>
                         </div>
                     </div>
@@ -567,8 +578,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                             </button>
                         </div>
                     </div>
-                    <div class="objects-scroll-indicator" data-objects-scroll-indicator role="status" aria-live="polite" hidden></div>
-                    <div class="items" data-items></div>
+                    <div class="objects-scroll-indicator" data-objects-scroll-indicator role="status" aria-live="polite" data-i18n="objects.scrollHintDown">
+                        Scroll down in this panel for more objects
+                    </div>
+                    <div class="items" data-items>
+                        <div class="item-card item-card-placeholder" aria-hidden="true"></div>
+                    </div>
                 </div>
                 <div class="section">
                     <div class="section-title" data-i18n="parameters.title">Parameters</div>
@@ -591,9 +606,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         <pre class="json-preview" data-parameter-preview></pre>
                     </div>
                 </div>
-                <div class="section">
+                <div class="section status-section">
                     <div class="section-title" data-i18n="status.title">Status</div>
-                    <div class="status" data-status data-i18n="status.ready">Ready. Choose a backend and click print.</div>
+                    <div class="status" role="status" data-status data-i18n="status.ready">Ready. Choose a backend and click print.</div>
                 </div>
             </aside>
         </div>
@@ -629,6 +644,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     placeholder="Describe what you need. Example: Add a QR code on the right and align everything vertically."
                     data-i18n-placeholder="assistant.inputPlaceholder"
                 ></textarea>
+                <p class="muted small assistant-privacy">
+                    <span data-i18n="assistant.privacy">Your message and an image of the label are sent to OpenAI.</span>
+                    <a href="/privacy.html" data-legal-document data-i18n="legal.privacy">Privacy policy</a>
+                </p>
                 <div class="assistant-attachments" data-ai-attachments hidden></div>
                 <div class="assistant-attachment-actions">
                     <button class="ghost" type="button" data-ai-attach-sketch data-i18n="assistant.attachSketch">Attach sketch</button>
@@ -645,7 +664,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <footer class="page-footer">
             <div class="footer-card">
                 <div class="footer-title" data-i18n="footer.title">Imprint</div>
-                <div class="footer-slogan" data-i18n="footer.slogan">Build and hostet in Germany</div>
+                <div class="footer-slogan" data-i18n="footer.slogan">Built and hosted in Germany</div>
                 <div class="footer-grid">
                     <div class="footer-block">
                         <div class="footer-label" data-i18n="footer.responsible">Responsible for this website</div>
@@ -653,7 +672,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                             <div>André Fiedler</div>
                             <div>Rädelstraße 7</div>
                             <div>08523 Plauen</div>
-                            <div>Germany</div>
+                            <div data-i18n="footer.country">Germany</div>
                         </div>
                     </div>
                     <div class="footer-block">
@@ -699,9 +718,27 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         </a>
                     </div>
                 </div>
+                <nav class="legal-links" aria-label="Legal information" data-i18n-aria-label="legal.navigation">
+                    <a href="/impressum.html" data-legal-document data-i18n="legal.imprint">Legal notice</a>
+                    <a href="/terms.html" data-legal-document data-i18n="legal.terms">Terms and conditions</a>
+                    <a href="/refunds.html" data-legal-document data-i18n="legal.refunds">Withdrawal, refunds and cancellation</a>
+                    <a href="/privacy.html" data-legal-document data-i18n="legal.privacy">Privacy policy</a>
+                    <button type="button" data-analytics-settings data-i18n="analytics.settings">Analytics settings</button>
+                </nav>
             </div>
         </footer>
     </div>
+    <dialog class="legal-dialog" aria-labelledby="legal-dialog-title" data-legal-dialog>
+        <form class="legal-dialog-head" method="dialog">
+            <h2 class="section-title" id="legal-dialog-title" data-legal-dialog-title></h2>
+            <button class="ghost icon-button" aria-label="Close" title="Close" data-i18n-aria-label="legal.close" data-i18n-title="legal.close">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path d="M4 4l8 8"></path>
+                    <path d="M12 4 4 12"></path>
+                </svg>
+            </button>
+        </form>
+    </dialog>
 
     <script type="importmap">
         {
@@ -712,12 +749,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             }
         }
     </script>
-    <template data-analytics>
-        <script defer src="https://analytics.andrefiedler.de/tracker.js" data-site="labelprinter_app"></script>
-    </template>
-    <script src="/node_modules/interactjs/dist/interact.min.js"></script>
-    <script src="/node_modules/qrcode/build/qrcode.js"></script>
-    <script src="/node_modules/jsbarcode/dist/JsBarcode.all.min.js"></script>
+    <script type="module" src="./legal/main.mjs"></script>
     <script type="module" src="./main.mjs"></script>
 </body>
 </html>

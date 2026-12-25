@@ -30,6 +30,7 @@
         "description": "Ask any question about the editor or tell me what to change on your label.",
         "attachSketch": "Attach sketch",
         "promptLabel": "Instruction",
+        "privacy": "Your message and an image of the label are sent to OpenAI.",
         "inputPlaceholder": "Describe what you need. Example: Add a QR code on the right and align everything vertically.",
         "send": "Send",
         "removeAttachment": "Remove",
@@ -219,14 +220,30 @@
     },
     "footer": {
         "title": "Imprint",
-        "slogan": "Build and hostet in Germany",
+        "slogan": "Built and hosted in Germany",
         "responsible": "Responsible for this website",
+        "country": "Germany",
         "contact": "Contact",
         "version": "Version",
         "githubAria": "GitHub repository",
         "githubTitle": "GitHub",
         "mastodonAria": "Mastodon profile",
         "mastodonTitle": "Mastodon"
+    },
+    "legal": {
+        "navigation": "Legal information",
+        "imprint": "Legal notice",
+        "terms": "Terms and conditions",
+        "refunds": "Withdrawal, refunds and cancellation",
+        "privacy": "Privacy policy",
+        "close": "Close"
+    },
+    "analytics": {
+        "title": "Optional analytics",
+        "description": "May we measure how you use the app? This helps us improve it. Our own analytics service sets no cookies, but it recognizes your browser and device by their characteristics (fingerprinting). The app works without it. You can change your choice at the bottom of the page.",
+        "accept": "Allow analytics",
+        "decline": "Decline analytics",
+        "settings": "Analytics settings"
     },
     "shapes": {
         "rect": "Rectangle",
@@ -364,6 +381,7 @@
         "printConfirmMany": "You are about to print {{count}} labels. Continue?",
         "printCanceled": "Print canceled.",
         "appInitFailed": "App initialization failed.",
+        "featureLoadFailed": "This part of the app could not be loaded. Check your connection and reload the page.",
         "sourceUrlParameter": "project from URL parameter",
         "sourceSharedLink": "project from shared link",
         "unknownError": "Unknown error"

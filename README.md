@@ -78,10 +78,10 @@ Pair Bluetooth Classic printers in the computer's Bluetooth settings before prin
 - `docs/localization.md`: locale support and translation binding behavior.
 - `docs/icon-library-maintenance.md`: how to add/validate icon assets.
 - `docs/project-json-schema.md`: persisted project structure and object field reference.
-- `docs/security-and-privacy.md`: share URL and remote-loading security notes.
+- `docs/security-and-privacy.md`: share URLs, remote loading, local storage, analytics consent and the assistant.
 - `docs/troubleshooting.md`: common issues and fixes.
 - `docs/contributing-object-types.md`: checklist for adding new object types.
-- `docs/architecture.md`: high-level runtime and startup flow.
+- `docs/architecture.md`: runtime, build, startup flow, legal pages and analytics consent.
 
 ## Dependency
 
@@ -104,7 +104,11 @@ Open:
 
 - `http://localhost:3000/`
 
-For static hosting, run `npm run build:offline` after installing the production dependencies and before uploading `src/` to the site root. This builds the extension ZIP and the offline asset list. The FTP workflow does this automatically. The local server generates both on demand. To package just the extension, run `npm run build:extension` and extract `src/labelprinter-wifi.zip`.
+The local server runs the app from its sources and needs no build step.
+
+For static hosting, run `npm run build` and upload the contents of `dist/` to the site root. The build bundles the app and creates the legal pages, the extension ZIP and the offline asset list. The FTP workflow does this automatically. `npm run preview` builds the website and serves it at `http://localhost:3000/`. To package just the extension, run `npm run build:extension` and extract `src/labelprinter-wifi.zip`.
+
+If you host the app yourself, replace the operator in `src/legal/seller.json` and adapt the texts in `src/legal/LegalDocuments.mjs`. See [legal pages and analytics consent](./docs/architecture.md#legal-pages-and-analytics-consent).
 
 ## Test
 
@@ -144,7 +148,7 @@ Copyright, license, attribution, and source-origin notices must be preserved as 
 
 - The app uses an import map in `src/index.html` to resolve `labelprinterkit-web` in the browser.
 - Worker paths are direct replacements with runtime capability checks and automatic in-thread fallback (no feature flag).
-- Preview/print raster hotspots (image, icon, QR, barcode) use workers when available and fall back to in-thread rendering per request on failure.
+- Preview/print raster hotspots (image, icon, QR) use workers when available and fall back to in-thread rendering per request on failure.
 - Multi-row print jobs use a print-page worker pool when snapshot constraints are met; unsupported layouts fall back page-by-page to the existing sequential renderer.
 - Spreadsheet parsing and large parameter validation/preview computations use workers when available, with unchanged user-facing error messaging.
 - Use HTTPS or `localhost` and click **Print** to request a WebUSB, Web Bluetooth or Web Serial device.

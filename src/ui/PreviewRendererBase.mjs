@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { AlignmentUtils } from '../AlignmentUtils.mjs'
+import { VendorScripts } from '../VendorScripts.mjs'
 import { ManualLayoutUtils } from './ManualLayoutUtils.mjs'
 
 /**
@@ -20,7 +21,7 @@ export class PreviewRendererBase {
      * @param {(key: string, params?: Record<string, string | number>) => string} translate
      * @param {{
      *  rasterWorkerClient?: { isAvailable?: () => boolean, rasterizeImage?: Function, rasterizeIcon?: Function } | null,
-     *  codeRasterWorkerClient?: { isAvailable?: () => boolean, buildQrRaster?: Function, buildBarcodeRaster?: Function } | null
+     *  codeRasterWorkerClient?: { isAvailable?: () => boolean, buildQrRaster?: Function } | null
      * }} [options={}]
      */
     constructor(els, state, setStatus, translate, options = {}) {
@@ -47,6 +48,7 @@ export class PreviewRendererBase {
         this._interaction = null
         this._interactionFrame = null
         this._viewportSyncFrame = null
+        this._interactLoading = null
         this._dotsPerPxX = 1
         this._dotsPerPxY = 1
         this._rulerContext = null
@@ -80,14 +82,35 @@ export class PreviewRendererBase {
     }
 
     /**
-     * Returns the locally loaded InteractJS runtime.
-     * @returns {Function}
+     * Returns the InteractJS runtime, or null while it is still loading. Selecting works without it.
+     * The hitboxes become draggable as soon as it has arrived.
+     * @returns {Function | null}
      */
-    _requireInteract() {
-        if (typeof globalThis.interact !== 'function') {
-            throw new Error('interactjs is not loaded. Ensure /node_modules/interactjs/dist/interact.min.js is available.')
+    _resolveInteract() {
+        if (VendorScripts.isLoaded('interact')) return globalThis.interact
+        this._interactLoading ??= VendorScripts.load('interact')
+            .then(() => {
+                this._syncHitboxes()
+                this._drawOverlay()
+            })
+            .catch((error) => console.error(error))
+            // A later render repeats a failed request.
+            .finally(() => (this._interactLoading = null))
+        return null
+    }
+
+    /**
+     * Loads a library that is only needed where the browser cannot draw codes in a worker.
+     * @param {'qrCode' | 'barcode'} name
+     * @returns {Promise<void>}
+     */
+    async _loadCodeLibrary(name) {
+        try {
+            await VendorScripts.load(name)
+        } catch (error) {
+            // The caller reports the missing library.
+            console.debug('[PreviewRenderer] code library:', error?.message)
         }
-        return globalThis.interact
     }
 
     /**
@@ -96,7 +119,7 @@ export class PreviewRendererBase {
      */
     _requireQrCode() {
         if (!globalThis.QRCode || typeof globalThis.QRCode.toCanvas !== 'function') {
-            throw new Error('qrcode is not loaded. Ensure /node_modules/qrcode/build/qrcode.js is available.')
+            throw new Error('The QR code library is not available.')
         }
         return globalThis.QRCode
     }
@@ -107,9 +130,7 @@ export class PreviewRendererBase {
      */
     _requireBarcode() {
         if (typeof globalThis.JsBarcode !== 'function') {
-            throw new Error(
-                'jsbarcode is not loaded. Ensure /node_modules/jsbarcode/dist/JsBarcode.all.min.js is available.'
-            )
+            throw new Error('The barcode library is not available.')
         }
         return globalThis.JsBarcode
     }

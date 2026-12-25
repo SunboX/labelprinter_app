@@ -24,6 +24,23 @@ export class ItemsScrollIndicatorUtils {
     }
 
     /**
+     * Scrolls the list to a card. The page stays where it is: it would otherwise move away
+     * under the pointer that is about to drag the selected object.
+     * @param {HTMLElement} itemsElement
+     * @param {HTMLElement} card
+     */
+    static reveal(itemsElement, card) {
+        const list = itemsElement.getBoundingClientRect()
+        const { top, bottom } = card.getBoundingClientRect()
+        const isHiddenAbove = top < list.top
+        const isHiddenBelow = bottom > list.bottom
+        // The card is either completely visible or already fills the list.
+        if (isHiddenAbove === isHiddenBelow) return
+        const distance = isHiddenAbove ? top - list.top : Math.min(top - list.top, bottom - list.bottom)
+        itemsElement.scrollBy({ top: distance, behavior: 'smooth' })
+    }
+
+    /**
      * Updates scroll indicator attributes for the objects-panel list.
      * @param {HTMLElement | null | undefined} itemsElement
      * @param {HTMLElement | null | undefined} indicatorElement

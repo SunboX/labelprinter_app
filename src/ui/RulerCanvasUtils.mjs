@@ -84,8 +84,10 @@ export class RulerCanvasUtils {
         const horizontalLabelInset = 6
         const verticalLabelInset = 6
         const tickBleedPx = 1
+        const tickStepMm = RulerUtils.computeTickStepMm(pixelsPerMm)
+        const labelStepMm = RulerUtils.computeLabelStepMm(pixelsPerMm)
 
-        for (let mm = 0; mm <= lengthMm; mm += 1) {
+        for (let mm = 0; mm <= lengthMm; mm += tickStepMm) {
             const pos = startPx + mm * pixelsPerMm - safeViewportShiftPx
             if (!RulerUtils.isAxisPositionVisible(pos, axisLengthPx, tickBleedPx)) continue
             const isMajor = mm % 10 === 0
@@ -100,7 +102,7 @@ export class RulerCanvasUtils {
                 ctx.lineTo(size, pos)
             }
             ctx.stroke()
-            if (isMajor) {
+            if (mm % labelStepMm === 0) {
                 ctx.fillStyle = '#d7dbe4'
                 ctx.font = '10px Barlow, sans-serif'
                 if (orientation === 'x') {

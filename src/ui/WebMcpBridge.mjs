@@ -356,7 +356,7 @@ export class WebMcpBridge {
                     if (!locale) {
                         throw new Error('Missing locale value')
                     }
-                    this.#appController.setLocale(locale)
+                    await this.#appController.setLocale(locale)
                     envelope.executed.push('set_locale')
                     envelope.results.push({ action: 'set_locale', locale })
                     return

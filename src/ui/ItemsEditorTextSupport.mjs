@@ -27,4 +27,22 @@ export class ItemsEditorTextSupport {
         field.className += ' size-field'
         return field
     }
+
+    /**
+     * Fills a font list, each entry shown in its own font.
+     * @param {HTMLSelectElement} select
+     * @param {string[]} families
+     * @param {string} selectedFamily
+     */
+    static fillFontSelect(select, families, selectedFamily) {
+        const options = families.map((family) => {
+            const option = document.createElement('option')
+            option.value = family
+            option.textContent = family
+            option.style.fontFamily = `"${family}", sans-serif`
+            return option
+        })
+        select.replaceChildren(...options)
+        select.value = selectedFamily
+    }
 }

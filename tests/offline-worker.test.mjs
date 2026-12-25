@@ -24,6 +24,7 @@ function worker({ inventory = files, stored = new Map(), development = false, mi
                 const path = new URL(request.url).pathname
                 assert.equal(request.integrity, inventory[path])
                 assert.equal(request.redirect, 'error')
+                assert.equal(request.cache, path.startsWith('/assets/app/') ? 'default' : 'reload')
                 downloads.push(path)
                 if (path === missing) {
                     throw new Error('incomplete deployment')
@@ -126,6 +127,22 @@ describe('offline service worker', () => {
         await update.dispatch('activate')
         assert.equal(first.stored.size, 3)
         assert.equal(await update.request('/main.mjs'), 'sha256-next')
+    })
+
+    it('keeps files with a revision in their name under their plain address', async () => {
+        const inventory = { ...files, '/assets/app/main-1A2B3C4D.js': 'sha256-bundle' }
+        const app = worker({ inventory })
+        await app.dispatch('install')
+        assert.ok(app.stored.has(origin + '/assets/app/main-1A2B3C4D.js'))
+        assert.ok(!app.stored.has(origin + '/main.mjs'))
+        assert.equal(await app.request('/assets/app/main-1A2B3C4D.js'), 'sha256-bundle')
+    })
+
+    it('shows the legal pages without a connection, also inside the dialog', async () => {
+        const app = worker({ inventory: { ...files, '/privacy.html': 'sha256-privacy' } })
+        await app.dispatch('install')
+        assert.equal(await app.request('/privacy.html', { mode: 'navigate' }), 'sha256-privacy')
+        assert.equal(await app.request('/', { mode: 'navigate' }), files['/index.html'])
     })
 
     it('checks for missing files before reporting offline readiness and restores them on retry', async () => {

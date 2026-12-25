@@ -6,21 +6,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-test('index html embeds centralized analytics tracker', async () => {
-    const html = await readFile('src/index.html', 'utf8')
-
-    assert.match(html, /src="https:\/\/analytics\.andrefiedler\.de\/tracker\.js"/)
-    assert.match(html, /data-site="labelprinter_app"/)
-    assert.match(html, /defer/)
-    assert.doesNotMatch(html, /data-auto="false"/)
-})
-
-test('keeps the third-party script out of the offline startup path', async () => {
+test('keeps the centralized analytics tracker out of the page until the visitor agrees', async () => {
     const html = await readFile('src/index.html', 'utf8')
     const main = await readFile('src/main.mjs', 'utf8')
-    assert.match(html, /<template data-analytics>\s*<script [^>]+tracker\.js"[^>]*><\/script>\s*<\/template>/)
-    assert.match(main, /navigator\.onLine !== false/)
-    assert.match(main, /tracker\.content\.cloneNode\(true\)/)
+
+    assert.doesNotMatch(html, /analytics\.andrefiedler\.de/)
+    assert.doesNotMatch(main, /tracker/i)
+    assert.match(html, /<script type="module" src="\.\/legal\/main\.mjs"><\/script>/)
+})
+
+test('asks with two equal answers and offers the settings in the footer', async () => {
+    const html = await readFile('src/index.html', 'utf8')
+
+    assert.match(html, /<section class="analytics-consent"[^>]+data-analytics-consent hidden>/)
+    assert.match(
+        html,
+        /<div class="analytics-actions">\s*<button type="button" data-analytics-decline [^>]+>[^<]+<\/button>\s*<button type="button" data-analytics-accept /
+    )
+    assert.match(html.slice(html.indexOf('<footer')), /<button type="button" data-analytics-settings /)
 })
 
 test('getting started docs include analytics site registration values', async () => {

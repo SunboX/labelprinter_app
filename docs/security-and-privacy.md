@@ -43,8 +43,18 @@ The app stores local preferences in browser localStorage:
 - added Google Fonts links
 - the last granted USB printer’s vendor ID, product ID and serial number when available
 - the selected network address, model and last tape width
+- the choice about analytics (`labelprinter-app.analytics-consent.v1`)
 
 This data is browser/profile-local and can be cleared via browser site data controls.
+
+## Analytics
+
+The app asks before it loads the analytics tracker. **Decline** and **Allow** are equal answers, and the editor works the same either way. **Analytics settings** in the footer opens the question again.
+
+- Without consent the page does not contact the analytics server.
+- After a withdrawal the tracker stops at once, also in other open tabs.
+- The tracker does not load for shared links that contain or refer to a project (`project`, `projectUrl`, `parameterDataUrl`), on other domains and local servers, or while the browser is offline.
+- The [privacy policy](https://labelprinter.app/privacy.html) lists what the tracker processes.
 
 ## Offline Storage
 
@@ -103,8 +113,8 @@ Security guidance:
 - Keep per-IP rate limiting enabled.
 - Log errors without logging sensitive payloads.
 
-Each assistant request sends the current rendered label canvas image to the active assistant endpoint.
-If sketches are attached, those images are sent as additional attachments.
+Each assistant request sends the message, the editor state and the current rendered label canvas image to the active assistant endpoint, which forwards them to OpenAI.
+If sketches are attached, those images are sent as additional attachments. The assistant panel says so above the input and links to the privacy policy.
 
 Docs grounding notes:
 
@@ -113,7 +123,7 @@ Docs grounding notes:
 
 ## Third-Party Resources
 
-The app serves JS dependencies locally from `node_modules` and loads user-provided Google Fonts URLs only from `fonts.googleapis.com` (validated).
+The website contains its JavaScript libraries and the Barlow font. It loads user-provided Google Fonts URLs only from `fonts.googleapis.com` (validated). The licenses of the libraries are published in `/third-party-licenses.txt`.
 
 Recommendation:
 

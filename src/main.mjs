@@ -2,7 +2,6 @@ import { EditorMediaControls } from './ui/EditorMediaControls.mjs'
 import { ItemsEditor } from './ui/ItemsEditor.mjs'
 import { ParameterPanel } from './ui/ParameterPanel.mjs'
 import { PreviewRenderer } from './ui/PreviewRenderer.mjs'
-import { PrintController } from './ui/PrintController.mjs'
 import { ProjectIoUtils } from './ProjectIoUtils.mjs'
 import { ProjectUrlUtils } from './ProjectUrlUtils.mjs'
 import { ParameterDataFileUtils } from './ParameterDataFileUtils.mjs'
@@ -15,15 +14,14 @@ import { AppElements } from './AppElements.mjs'
 import { AppApiEndpointUtils } from './AppApiEndpointUtils.mjs'
 import { AppRuntimeConfig } from './AppRuntimeConfig.mjs'
 import { AppRuntimeNoiseGuards } from './AppRuntimeNoiseGuards.mjs'
-import { AiActionBridge } from './ui/AiActionBridge.mjs'
-import { AiAssistantPanel } from './ui/AiAssistantPanel.mjs'
+import { DeferredFeatures } from './DeferredFeatures.mjs'
+import { StartupTasks } from './StartupTasks.mjs'
 import { ConnectionSettingsPanel } from './ui/ConnectionSettingsPanel.mjs'
 import { OfflineSupport } from './ui/OfflineSupport.mjs'
-import { WebMcpBridge } from './ui/WebMcpBridge.mjs'
+import { StatusMessage } from './ui/StatusMessage.mjs'
 import { RasterWorkerClient } from './ui/RasterWorkerClient.mjs'
 import { ParameterDataWorkerClient } from './ui/ParameterDataWorkerClient.mjs'
 import { CodeRasterWorkerClient } from './ui/CodeRasterWorkerClient.mjs'
-import { PrintPageWorkerPoolClient } from './ui/PrintPageWorkerPoolClient.mjs'
 import { ParameterValidationWorkerClient } from './ui/ParameterValidationWorkerClient.mjs'
 import { Resolution } from 'labelprinterkit-web/src/index.mjs'
 import { Media } from './PrinterMedia.mjs'
@@ -49,9 +47,7 @@ AppRuntimeNoiseGuards.install()
  * @param {'info' | 'success' | 'error'} [type='info']
  */
 function setStatus(text, type = 'info') {
-    els.status.removeAttribute('data-i18n')
-    els.status.textContent = text
-    els.status.dataset.type = type
+    StatusMessage.show(els.status, text, type)
 }
 /**
  * No-op placeholder for optional callbacks.
@@ -67,7 +63,7 @@ class AppController {
      * @param {ItemsEditor} itemsEditor
      * @param {ParameterPanel} parameterPanel
      * @param {PreviewRenderer} previewRenderer
-     * @param {PrintController} printController
+     * @param {{ print: (parameterValueMaps?: Array<Record<string, string>>) => Promise<void> }} printController
      * @param {(text: string, type?: string) => void} setStatus
      * @param {I18n} i18n
      */
@@ -117,7 +113,6 @@ class AppController {
         if (!loadedProjectFromUrl) {
             this.#restoreZoomPreference()
             this.#restorePersistedGoogleFontLinks()
-            await this.itemsEditor.loadGoogleFontLinks(this.state.customFontLinks)
         }
         this.#syncZoomControls()
         this.parameterPanel.init()
@@ -129,10 +124,18 @@ class AppController {
         this.itemsEditor.bindDrag()
         this.previewRenderer.bindInteractions()
         this.#bindEvents()
-        this.previewRenderer.render()
+        await this.previewRenderer.render()
         if (loadedProjectFromUrl && this.urlPrintOptions.autoPrint) {
             await this.#handlePrintClick({ skipBatchConfirm: this.urlPrintOptions.skipBatchConfirm })
         }
+    }
+    /**
+     * Completes the font lists. The first label does not wait for them.
+     * @returns {Promise<void>}
+     */
+    async loadFontChoices() {
+        await this.itemsEditor.loadInstalledFontFamilies()
+        await this.itemsEditor.loadGoogleFontLinks(this.state.customFontLinks)
     }
     /**
      * Applies locale-dependent static translations to the document.
@@ -253,7 +256,7 @@ class AppController {
     }
     /** Sets locale from external callers (for example WebMCP actions). */
     setLocale(locale) {
-        this.#handleLocaleChange(locale)
+        return this.#handleLocaleChange(locale)
     }
     /**
      * Applies project payloads from external callers.
@@ -710,8 +713,16 @@ class AppController {
     /**
      * Applies a new locale and refreshes localized UI/state renderers.
      * @param {string} nextLocale
+     * @returns {Promise<void>}
      */
-    #handleLocaleChange(nextLocale) {
+    async #handleLocaleChange(nextLocale) {
+        try {
+            await this.i18n.loadLocale(nextLocale)
+        } catch (err) {
+            this.els.localeSelect.value = this.i18n.locale
+            this.setStatus(this.#t('messages.featureLoadFailed'), 'error')
+            return
+        }
         this.i18n.setLocale(nextLocale)
         this.#applyLocaleToUi()
         this.#populateSelects()
@@ -882,10 +893,11 @@ function setAppVersion(version) {
         els.appVersion.textContent = appVersion || '—'
     }
 }
-/** On first visit, load optional server metadata independently of the editor. */
+/** The published page contains its version. The local server provides it on request. */
 async function loadAppVersion() {
     try {
-        if (navigator.serviceWorker?.controller) {
+        setAppVersion(els.appVersion?.textContent.replace('—', ''))
+        if (appVersion || navigator.serviceWorker?.controller) {
             return
         }
         const appMetaEndpoint = AppApiEndpointUtils.resolveAppMetaEndpoint()
@@ -906,18 +918,12 @@ async function loadAppVersion() {
  */
 async function startApp() {
     await i18n.init()
-    i18n.applyTranslations(document)
-    if (els.localeSelect) {
-        els.localeSelect.value = i18n.locale
-    }
     const translate = (key, params = {}) => i18n.t(key, params)
     void loadAppVersion()
-    void OfflineSupport.start(els.offlineStatus, translate, setAppVersion)
     const rasterWorkerClient = RasterWorkerClient.createDefault()
     const codeRasterWorkerClient = CodeRasterWorkerClient.createDefault()
     const parameterDataWorkerClient = ParameterDataWorkerClient.createDefault()
     const parameterValidationWorkerClient = ParameterValidationWorkerClient.createDefault()
-    const printPageWorkerPoolClient = PrintPageWorkerPoolClient.createDefault()
     ParameterDataFileUtils.setDefaultWorkerClient(parameterDataWorkerClient)
     const previewRenderer = new PreviewRenderer(els, state, setStatus, translate, {
         rasterWorkerClient,
@@ -928,56 +934,30 @@ async function startApp() {
         parameterDataWorkerClient,
         parameterValidationWorkerClient
     })
-    const printController = new PrintController(els, state, printerMap, previewRenderer, setStatus, translate, {
-        printPageWorkerPoolClient,
-        onNetworkCheck: (host, check) => app.connectionSettings.showPrintCheck(host, check)
-    })
-    const app = new AppController(els, state, itemsEditor, parameterPanel, previewRenderer, printController, setStatus, i18n)
-    const aiActionBridge = new AiActionBridge({
+    const features = new DeferredFeatures({
         els,
         state,
+        printerMap,
+        shapeTypes,
         itemsEditor,
         parameterPanel,
         previewRenderer,
-        printController,
-        translate,
-        shapeTypes
-    })
-    const webMcpBridge = new WebMcpBridge({ aiActionBridge, appController: app, translate })
-    const aiAssistant = new AiAssistantPanel(
-        {
-            overlay: els.aiOverlay,
-            toggle: els.aiToggle,
-            close: els.aiClose,
-            messages: els.aiMessages,
-            input: els.aiInput,
-            send: els.aiSend,
-            working: els.aiWorking,
-            attachSketch: els.aiAttachSketch,
-            imageInput: els.aiImageInput,
-            attachments: els.aiAttachments,
-            preview: els.preview,
-            canvasWrap: els.canvasWrap
-        },
         setStatus,
         translate
-    )
-    aiAssistant.onRunActions = (actions, context) => aiActionBridge.runActions(actions, context)
-    aiAssistant.getUiState = () => aiActionBridge.getUiStateSnapshot()
-    aiAssistant.getActionCapabilities = () => aiActionBridge.getActionCapabilities()
-    aiAssistant.getRenderedLabelAttachment = () => previewRenderer.getRenderedLabelAttachment()
-    await itemsEditor.loadInstalledFontFamilies()
+    })
+    const app = new AppController(els, state, itemsEditor, parameterPanel, previewRenderer, features.printController, setStatus, i18n)
+    const featuresStarted = features.start(app)
     await app.init()
-    await aiAssistant.init()
-    await webMcpBridge.init()
+    // Everything below must not delay the first label.
+    await StartupTasks.afterPaint()
+    void app.loadFontChoices()
+    await StartupTasks.pageLoaded()
+    await StartupTasks.whenIdle()
+    void OfflineSupport.start(els.offlineStatus, translate, setAppVersion)
+    // The service worker stores the other languages as well if this request fails.
+    i18n.loadRemainingLocales().catch((error) => console.debug('[I18n] preload failed:', error?.message))
+    await featuresStarted
 }
-/** Let the editor start even when printer Wi-Fi cannot reach the tracker. */
-window.addEventListener('load', () => {
-    const tracker = document.querySelector('[data-analytics]')
-    if (tracker && navigator.onLine !== false) {
-        document.body.append(tracker.content.cloneNode(true))
-    }
-})
 startApp().catch((err) => {
     console.error(err)
     setStatus(i18n.t('messages.appInitFailed'), 'error')

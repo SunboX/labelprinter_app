@@ -11,6 +11,11 @@ export class PreviewLayoutUtils {
     static MIN_DISPLAY_HEIGHT_MM = 140
     static WIDTH_PADDING_MM = 30
     static HEIGHT_PADDING_MM = 40
+    // A page with one column shows less empty tape, so the label itself stays readable on a phone.
+    static COMPACT_MIN_DISPLAY_WIDTH_MM = 60
+    static COMPACT_MIN_DISPLAY_HEIGHT_MM = 40
+    static COMPACT_WIDTH_PADDING_MM = 10
+    static COMPACT_HEIGHT_PADDING_MM = 20
 
     /**
      * Computes the preview sizing metrics for the layout stage.
@@ -18,19 +23,28 @@ export class PreviewLayoutUtils {
      * @param {number} labelMmHeight
      * @param {number} [maxWidthPx=0]
      * @param {number} [maxHeightPx=0]
+     * @param {boolean} [compact=false]
      * @returns {{ displayWidthMm: number, displayHeightMm: number, pxPerMm: number }}
      */
-    static computePreviewMetrics(labelMmWidth, labelMmHeight, maxWidthPx = 0, maxHeightPx = 0) {
+    static computePreviewMetrics(labelMmWidth, labelMmHeight, maxWidthPx = 0, maxHeightPx = 0, compact = false) {
         const safeWidth = Number.isFinite(labelMmWidth) ? labelMmWidth : 0
         const safeHeight = Number.isFinite(labelMmHeight) ? labelMmHeight : 0
         const safeMaxWidthPx = Number.isFinite(maxWidthPx) ? maxWidthPx : 0
         const safeMaxHeightPx = Number.isFinite(maxHeightPx) ? maxHeightPx : 0
-        const displayWidthMm = Math.max(safeWidth + PreviewLayoutUtils.WIDTH_PADDING_MM, PreviewLayoutUtils.MIN_DISPLAY_WIDTH_MM)
-        const displayHeightMm = Math.max(
-            safeHeight + PreviewLayoutUtils.HEIGHT_PADDING_MM,
-            PreviewLayoutUtils.MIN_DISPLAY_HEIGHT_MM
-        )
         let pxPerMm = PreviewLayoutUtils.DEFAULT_PX_PER_MM
+        let minWidthMm = PreviewLayoutUtils.MIN_DISPLAY_WIDTH_MM
+        let minHeightMm = PreviewLayoutUtils.MIN_DISPLAY_HEIGHT_MM
+        let widthPaddingMm = PreviewLayoutUtils.WIDTH_PADDING_MM
+        let heightPaddingMm = PreviewLayoutUtils.HEIGHT_PADDING_MM
+        if (compact) {
+            // As much tape as fits at full scale. Only a longer label makes everything smaller.
+            minWidthMm = Math.min(minWidthMm, Math.max(PreviewLayoutUtils.COMPACT_MIN_DISPLAY_WIDTH_MM, safeMaxWidthPx / pxPerMm))
+            minHeightMm = PreviewLayoutUtils.COMPACT_MIN_DISPLAY_HEIGHT_MM
+            widthPaddingMm = PreviewLayoutUtils.COMPACT_WIDTH_PADDING_MM
+            heightPaddingMm = PreviewLayoutUtils.COMPACT_HEIGHT_PADDING_MM
+        }
+        const displayWidthMm = Math.max(safeWidth + widthPaddingMm, minWidthMm)
+        const displayHeightMm = Math.max(safeHeight + heightPaddingMm, minHeightMm)
         if (safeMaxWidthPx > 0) {
             pxPerMm = Math.min(pxPerMm, safeMaxWidthPx / displayWidthMm)
         }

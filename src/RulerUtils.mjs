@@ -26,6 +26,27 @@ export class RulerUtils {
     }
 
     /**
+     * Returns the distance between two numbered marks, so that neighbouring numbers never overlap.
+     * @param {number} pixelsPerMm
+     * @param {number} [minSpacingPx=22]
+     * @returns {number}
+     */
+    static computeLabelStepMm(pixelsPerMm, minSpacingPx = 22) {
+        const steps = [10, 20, 50, 100, 200]
+        return steps.find((step) => step * pixelsPerMm >= minSpacingPx) ?? 500
+    }
+
+    /**
+     * Returns the distance between two marks. Marks closer than about three pixels would form a solid bar.
+     * @param {number} pixelsPerMm
+     * @returns {number}
+     */
+    static computeTickStepMm(pixelsPerMm) {
+        if (pixelsPerMm >= 1.5) return 1
+        return pixelsPerMm >= 0.6 ? 5 : 10
+    }
+
+    /**
      * Computes the highlight range for a ruler axis.
      * @param {number} startPx
      * @param {number} pixelsPerMm

@@ -101,6 +101,7 @@ export class ItemsEditor {
      */
     set fontFamilies(value) {
         this.#fontFamilies = FontFamilyUtils.normalizeFontFamilies(value, 'Barlow')
+        this.#refreshFontChoices()
     }
     /**
      * Returns available font families for dropdown controls.
@@ -114,7 +115,10 @@ export class ItemsEditor {
      * @returns {Promise<void>}
      */
     async loadInstalledFontFamilies() {
-        this.fontFamilies = await FontFamilyUtils.listInstalledFontFamilies(window)
+        const installed = await FontFamilyUtils.listInstalledFontFamilies(window)
+        // Keep web fonts that a project has added in the meantime.
+        const fallback = FontFamilyUtils.getFallbackFontFamilies()
+        this.fontFamilies = installed.concat(this.fontFamilies.filter((family) => !fallback.includes(family)))
     }
     /**
      * Loads and tracks previously saved Google Font links.
@@ -163,9 +167,7 @@ export class ItemsEditor {
             const card = Array.from(this.els.items.querySelectorAll('.item-card')).find(
                 (candidate) => candidate.dataset.itemId === firstSelectedItemId
             )
-            if (card && typeof card.scrollIntoView === 'function') {
-                card.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-            }
+            if (card) ItemsScrollIndicatorUtils.reveal(this.els.items, card)
         }
     }
     /**
@@ -709,18 +711,12 @@ export class ItemsEditor {
         const fontLabel = document.createElement('label')
         fontLabel.textContent = this.translate('itemsEditor.fontFamily')
         const fontSelect = document.createElement('select')
+        fontSelect.dataset.fontFamilySelect = ''
         const availableFamilies = this.#buildItemFontFamilyOptions(item.fontFamily)
         if (!item.fontFamily && availableFamilies.length) {
             item.fontFamily = availableFamilies[0]
         }
-        availableFamilies.forEach((family) => {
-            const option = document.createElement('option')
-            option.value = family
-            option.textContent = family
-            option.style.fontFamily = `"${family}", sans-serif`
-            fontSelect.appendChild(option)
-        })
-        fontSelect.value = item.fontFamily
+        ItemsEditorTextSupport.fillFontSelect(fontSelect, availableFamilies, item.fontFamily)
         fontSelect.addEventListener('change', (e) => {
             item.fontFamily = e.target.value
             this.#onChange()
@@ -815,6 +811,14 @@ export class ItemsEditor {
      */
     #buildItemFontFamilyOptions(activeFontFamily) {
         return FontFamilyUtils.normalizeFontFamilies(this.fontFamilies.concat([activeFontFamily]), 'Barlow')
+    }
+    /**
+     * Offers newly found fonts in the open cards without rebuilding them.
+     */
+    #refreshFontChoices() {
+        this.els.items?.querySelectorAll?.('[data-font-family-select]').forEach((select) => {
+            ItemsEditorTextSupport.fillFontSelect(select, this.#buildItemFontFamilyOptions(select.value), select.value)
+        })
     }
     /**
      * Resolves a default font family for new text items.

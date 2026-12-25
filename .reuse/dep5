@@ -12,6 +12,7 @@ Files:
  src/app.webmanifest
  src/robots.txt
  src/sitemap.xml
+ src/legal/seller.json
  src/main.mjs
  src/ui/AiActionBridge.mjs
  src/ui/AiUniversalRebuildNormalizer.mjs
@@ -29,6 +30,7 @@ License: CC-BY-SA-4.0
 
 Files:
  src/assets/fonts/Barlow-*.ttf
+ src/assets/fonts/Barlow-*.woff2
  src/assets/fonts/OFL.txt
 Copyright: 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 License: OFL-1.1

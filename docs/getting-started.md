@@ -102,8 +102,10 @@ Assistant scope, supported actions, and backend routing are in [ai-assistant.md]
 
 ## 10. Analytics
 
-- After the page loads, the app requests the centralized cookieless tracker from `https://analytics.andrefiedler.de/tracker.js` unless the browser reports it is offline.
+- On the first visit the app asks whether it may measure usage. It works the same with either answer. **Analytics settings** in the footer changes the choice.
+- After consent, the app loads the centralized cookieless tracker from `https://analytics.andrefiedler.de/tracker.js`. See [security and privacy](./security-and-privacy.md#analytics) for the cases in which it never loads.
 - The public site key is `labelprinter_app`.
+- The tracker runs on `labelprinter.app` and `www.labelprinter.app` only. For another domain, change `AnalyticsConsent.isMeasurable(...)` in `src/legal/AnalyticsConsent.mjs`.
 - Register each deployed browser origin in the Analytics `analytics_sites` table or dashboard before expecting events. The production row should use the deployed app origin and public key `labelprinter_app`.
 
 ```sql

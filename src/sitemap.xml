@@ -3,4 +3,16 @@
     <url>
         <loc>https://labelprinter.app/</loc>
     </url>
+    <url>
+        <loc>https://labelprinter.app/impressum.html</loc>
+    </url>
+    <url>
+        <loc>https://labelprinter.app/terms.html</loc>
+    </url>
+    <url>
+        <loc>https://labelprinter.app/refunds.html</loc>
+    </url>
+    <url>
+        <loc>https://labelprinter.app/privacy.html</loc>
+    </url>
 </urlset>

@@ -7,20 +7,26 @@ import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 
 /**
- * Reads the pattern and the header rules of the cache block in the production Apache configuration.
- * @returns {Promise<{ pattern: RegExp, rules: string[] } | null>}
+ * Reads the patterns and the header rules of the cache blocks in the production Apache configuration.
+ * @returns {Promise<Array<{ pattern: RegExp, rules: string[] }>>}
  */
-async function readCacheBlock() {
+async function readCacheBlocks() {
     const htaccess = await readFile('src/.htaccess', 'utf8')
-    const match = htaccess.match(/<FilesMatch "([^"]+)">\n((?:.*\n)*?)\s*<\/FilesMatch>/)
-    if (!match) return null
-    return {
+    return Array.from(htaccess.matchAll(/<FilesMatch "([^"]+)">\n((?:.*\n)*?)\s*<\/FilesMatch>/g), (match) => ({
         pattern: new RegExp(match[1]),
         rules: match[2]
             .split('\n')
             .map((line) => line.trim())
             .filter(Boolean)
-    }
+    }))
+}
+
+/**
+ * Reads the block for files that keep their names between releases.
+ * @returns {Promise<{ pattern: RegExp, rules: string[] }>}
+ */
+async function readCacheBlock() {
+    return (await readCacheBlocks())[0]
 }
 
 describe('static file caching on production', () => {
@@ -56,6 +62,18 @@ describe('static file caching on production', () => {
         const block = await readCacheBlock()
         for (const path of ['api/chat.php', 'assets/icons/home.svg', 'docs/images/network-printing-section.png', 'main.mjs.map.gz']) {
             assert.doesNotMatch(path, block.pattern, `${path} must not match`)
+        }
+    })
+
+    it('lets browsers keep files whose name contains a hash of their content', async () => {
+        const { pattern, rules } = (await readCacheBlocks())[1]
+        // The first rule removes “no-cache”. The second one leaves error responses without a lifetime.
+        assert.deepEqual(rules, ['Header always unset Cache-Control', 'Header set Cache-Control "public, max-age=31536000, immutable"'])
+        for (const name of ['main-X6HVBCLD.js', 'de-0A1B2C3D.json', 'Barlow-Regular-NCHP5FGR.woff2']) {
+            assert.match(name, pattern)
+        }
+        for (const name of ['index.html', 'service-worker.js', 'offline-assets.js', 'app-version.json', 'labelprinter-192.png']) {
+            assert.doesNotMatch(name, pattern)
         }
     })
 

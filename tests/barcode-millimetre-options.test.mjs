@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { it } from 'node:test'
-import { runInNewContext } from 'node:vm'
 import { createCanvas } from 'canvas'
 import JsBarcode from 'jsbarcode'
 import { BarcodeUtils } from '../src/BarcodeUtils.mjs'
@@ -111,21 +109,11 @@ it('edits module width and margin in 0.1 mm steps and preserves them through reo
     }
 })
 
-it('preserves fractional barcode options in editor, assistant changes, and both worker paths', () => {
-    const workers = ['CodeRasterWorker', 'PrintPageWorker'].map((name) =>
-        runInNewContext(`${readFileSync(`src/workers/${name}.mjs`, 'utf8')}\nnormalizeBarcodeOptions`, {})
-    )
+it('preserves fractional barcode options in editor and assistant changes', () => {
     for (const barcodeModuleWidth of [(0.1 * 180) / 25.4, (0.3 * 180) / 25.4, 2, 999]) {
         for (const barcodeMargin of [0, (0.1 * 180) / 25.4, (0.3 * 180) / 25.4, 999]) {
             const item = { type: 'barcode', barcodeModuleWidth, barcodeMargin }
             const expected = BarcodeUtils.normalizeItemOptions(item)
-            for (const normalize of workers) {
-                assert.deepEqual(JSON.parse(JSON.stringify(normalize(item))), expected)
-                assert.deepEqual(
-                    JSON.parse(JSON.stringify(normalize({ moduleWidth: barcodeModuleWidth, margin: barcodeMargin }))),
-                    expected
-                )
-            }
             AiItemChangeUtils.applyItemChanges({ item, rawChanges: { barcodeModuleWidth, barcodeMargin }, state: {}, shapeTypeIds: [] })
             assert.equal(item.barcodeModuleWidth, expected.barcodeModuleWidth)
             assert.equal(item.barcodeMargin, expected.barcodeMargin)
@@ -133,49 +121,31 @@ it('preserves fractional barcode options in editor, assistant changes, and both 
     }
 })
 
-it('renders sub-dot modules and decimal margins identically in preview, raster worker, and print worker', () => {
+it('draws sub-dot modules and decimal margins in the page without asking a worker', async () => {
     const original = globalThis.document
     globalThis.document = { createElement: () => createCanvas(8, 8) }
     try {
         const options = BarcodeUtils.normalizeItemOptions({ barcodeModuleWidth: (0.1 * 180) / 25.4, barcodeMargin: (0.3 * 180) / 25.4 })
         const received = []
-        /** Records the actual values delivered to JsBarcode. */
-        const runtime = (canvas, value, renderOptions) => {
-            received.push({ width: renderOptions.width, margin: renderOptions.margin })
-            return JsBarcode(canvas, value, renderOptions)
+        const loaded = []
+        const renderer = {
+            _barcodeRenderCache: new Map(),
+            _codeRasterWorkerClient: { isAvailable: () => assert.fail('The worker cannot draw barcodes.') },
+            _loadCodeLibrary: async (name) => loaded.push(name),
+            _requireBarcode: () => (canvas, value, renderOptions) => {
+                received.push({ width: renderOptions.width, margin: renderOptions.margin })
+                return JsBarcode(canvas, value, renderOptions)
+            }
         }
-        const width = 240
-        const height = 80
-        const source = PreviewRendererCanvasSupport.buildBarcodeCanvas(
-            { _requireBarcode: () => runtime },
-            '1234567890',
-            width,
-            height,
-            options
-        )
-        const preview = createCanvas(width, height)
-        const context = preview.getContext('2d')
-        context.fillStyle = '#ffffff'
-        context.fillRect(0, 0, width, height)
-        context.imageSmoothingEnabled = false
-        context.drawImage(source, 0, 0, width, height)
-        for (const name of ['CodeRasterWorker', 'PrintPageWorker']) {
-            const build = runInNewContext(`${readFileSync(`src/workers/${name}.mjs`, 'utf8')}\nbuildBarcodeCanvas`, {
-                JsBarcode: runtime,
-                OffscreenCanvas: class {
-                    /** Creates a worker-compatible canvas. */ constructor(w, h) {
-                        return createCanvas(w, h)
-                    }
-                }
-            })
-            const output = build('1234567890', width, height, options)
-            assert.deepEqual(output.getContext('2d').getImageData(0, 0, width, height).data, context.getImageData(0, 0, width, height).data)
-        }
-        assert.equal(received.length, 3)
-        for (const actual of received) {
-            assert.equal(actual.width, options.barcodeModuleWidth)
-            assert.equal(actual.margin, options.barcodeMargin)
-        }
+        const canvas = await PreviewRendererCanvasSupport.getCachedBarcodeCanvas(renderer, '1234567890', 240, 80, options)
+        assert.deepEqual(received, [{ width: options.barcodeModuleWidth, margin: options.barcodeMargin }])
+        assert.deepEqual(loaded, ['barcode'])
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+        assert.ok(pixels.some((value, index) => index % 4 === 0 && value < 128))
+
+        const again = await PreviewRendererCanvasSupport.getCachedBarcodeCanvas(renderer, '1234567890', 240, 80, options)
+        assert.equal(again, canvas)
+        assert.equal(received.length, 1)
     } finally {
         globalThis.document = original
     }

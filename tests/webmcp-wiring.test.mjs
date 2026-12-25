@@ -7,18 +7,19 @@ import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 
 describe('webmcp wiring', () => {
-    it('wires WebMcpBridge import and startup initialization in main bootstrap', async () => {
-        const source = await readFile('src/main.mjs', 'utf8')
-        assert.match(source, /import\s+\{\s*WebMcpBridge\s*\}\s+from\s+'\.\/ui\/WebMcpBridge\.mjs'/)
-        assert.match(source, /const webMcpBridge = new WebMcpBridge\(\{/)
-        assert.match(source, /appController:\s*app/)
-        assert.match(source, /await webMcpBridge\.init\(\)/)
+    it('registers WebMCP with the app controller after the editor has started', async () => {
+        const main = await readFile('src/main.mjs', 'utf8')
+        const features = await readFile('src/DeferredFeatures.mjs', 'utf8')
+        assert.match(main, /features\.start\(app\)/)
+        assert.match(features, /import\('\.\/ui\/WebMcpBridge\.mjs'\)/)
+        assert.match(features, /new WebMcpBridge\(\{ aiActionBridge, appController, translate \}\)/)
+        assert.match(features, /await webMcpBridge\.init\(\)/)
     })
 
     it('exposes public app-control wrappers required for WebMCP extended actions', async () => {
         const source = await readFile('src/main.mjs', 'utf8')
         assert.match(source, /setZoom\(zoom\)\s*\{\s*this\.\#setZoom\(zoom\)/s)
-        assert.match(source, /setLocale\(locale\)\s*\{\s*this\.\#handleLocaleChange\(locale\)/s)
+        assert.match(source, /setLocale\(locale\)\s*\{\s*return this\.\#handleLocaleChange\(locale\)/s)
         assert.match(source, /async applyProjectPayload\(rawProject, sourceLabel = 'WebMCP'\)/)
         assert.match(source, /async loadProjectFromUrl\(projectUrl\)/)
         assert.match(source, /async loadParameterDataFromUrl\(parameterDataUrl\)/)

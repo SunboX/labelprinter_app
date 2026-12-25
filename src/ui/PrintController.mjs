@@ -18,6 +18,7 @@ import { NetworkPrinterMessageUtils } from '../NetworkPrinterMessageUtils.mjs'
 import { NetworkPrintJob } from '../NetworkPrintJob.mjs'
 import { NetworkPrinterStatus } from '../NetworkPrinterStatus.mjs'
 import { NetworkPrinterPreferences } from '../NetworkPrinterPreferences.mjs'
+import { FontReadiness } from '../FontReadiness.mjs'
 
 const WEBUSB_DEVICE_STORAGE_KEY = 'labelprinter.app.webusb.lastDevice.v1'
 const WEBUSB_PRINTER_CLASS_CODE = 7
@@ -237,8 +238,12 @@ export class PrintController {
     async #buildPrintPages(parameterValueMaps) {
         let media = null
         const pages = []
+        // Usually the preview has loaded them long ago. The device chooser needs the click, so the wait stays short.
+        const fontUsages = parameterValueMaps.flatMap((values) => FontReadiness.collectUsages(this.state.items, values))
+        await FontReadiness.load(fontUsages, 3000)
         const canUseWorkerPool =
             parameterValueMaps.length > 1 &&
+            !FontReadiness.usesWebFont(this.state.items) &&
             this.printPageWorkerPoolClient?.isAvailable?.() &&
             typeof this.printPageWorkerPoolClient.renderPages === 'function'
 

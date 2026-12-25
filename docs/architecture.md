@@ -12,30 +12,67 @@ This repository is the label printer application (editor/UI) and references `lab
 
 ## Structure
 
-- `src/index.html`: app shell + import map
+- `src/index.html`: app shell + import map for the local server
 - `src/main.mjs`: app controller and wiring
+- `src/DeferredFeatures.mjs`: parts that load after the first label (printing, assistant, WebMCP)
+- `src/legal/`: legal texts, consent to analytics and the dialog for the legal pages
 - `src/ui/`: UI modules (`ItemsEditor`, `PreviewRenderer`, `PrintController`, `ConnectionSettingsPanel`, `NetworkPrinterPanel`)
 - `src/ui/WebMcpBridge.mjs`: browser WebMCP bridge (`document.modelContext`) that exposes the action, context, validation, print-prep, and label-data import tools
 - `src/*-utils.mjs`: app utility modules
 - `src/i18n/`: locale bundles (`en.json`, `de.json`)
 - `src/assets/icons/`: SVG icon catalog used by icon objects
 - `src/server.mjs`: local development static server
+- `tools/`: website build, legal pages, offline asset list and extension package
 - `tests/`: app-focused unit and manual-test docs
 
 ## Deployment And Caching
 
-- The app uses unbundled ES modules with stable file names. `src/.htaccess` requests HTTP revalidation for HTML, scripts, styles, JSON, Markdown and the web app manifest. The local server serves the same website at `/` and `/src/`.
-- The FTP workflow runs `npm ci --omit=dev` and `npm run build:offline` before uploading the site. `tools/OfflineAssets.mjs` generates `src/offline-assets.js` with the app version and a SHA-256 digest for each browser asset. Include new runtime directories or vendor entry points in this list. Upload changed dependencies to `/node_modules/` before publishing the contents of `src/` at the site root.
+- The local server runs the unbundled ES modules from `src/`. It serves the same website at `/` and `/src/`.
+- `npm run build` runs `tools/SiteBuilder.mjs`, which writes the public website to `dist/`. esbuild bundles the modules, workers and libraries. Every script, translation and font gets a name with a hash of its content under `/assets/app/`. The build stops if a page or script refers to a file that is not published. `npm run preview` builds the website and serves it.
+- `src/.htaccess` lets browsers keep the hashed files for a year. It requests HTTP revalidation for HTML, the service worker, JSON, Markdown and the web app manifest.
+- The FTP workflow runs `npm ci --ignore-scripts` and `npm run build`, then uploads `dist/` to the site root. New files arrive before the page that uses them. Files of the previous release are deleted last.
+- `tools/OfflineAssets.mjs` describes the published files with the app version and a SHA-256 digest each. The build lists its own output. For the local server it lists the sources, so include new runtime directories or vendor entry points there.
 - `src/service-worker.js` imports the generated list and caches each URL under its content digest. An install downloads missing revisions in batches and verifies their integrity. An incomplete update leaves the last working version active. Activation waits for open editors to close before deleting obsolete revisions.
 - On the hosted site the worker serves the active release from Cache Storage. The development server generates the list on demand and the worker tries the local server first so source edits are visible. Only known editor navigations reuse cached HTML for query links. All other query URLs, third-party services, API traffic and printer requests bypass this logic.
 - `src/ui/OfflineSupport.mjs` updates the header after the worker verifies its cache. The worker supplies the cached app version for the footer and project files. On the first visit a background metadata request can supply the version while the cache fills.
+
+## Loading And Rendering
+
+1. The page contains its stylesheet and two short scripts. `src/PageBoot.mjs` picks the language, requests its catalog and translates the page before the first paint. `src/legal/main.mjs` shows the question about analytics. The page preloads the modules and the font that the first label needs.
+2. `src/main.mjs` creates the editor and draws the first label. The second language, the interaction library and the version check follow once the browser is idle.
+3. `src/DeferredFeatures.mjs` fetches the printer connections in advance, because the device chooser only opens shortly after a click on **Print**. The assistant loads on its first use. WebMCP loads only in browsers that offer it.
+4. `src/VendorScripts.mjs` loads the QR code and barcode libraries with the first object that needs them.
+5. `src/FontReadiness.mjs` draws the label again when a web font arrives and waits for it before printing. Workers do not know web fonts, so the page itself renders labels that use one.
+
+   ![Batch print of the same label, once drawn by a worker and once in the page](./images/batch-print-web-font.png)
+
+   *Print data received by a simulated network printer, decoded on 2026-12-25: PT-P750W, 12 mm tape, font Barlow. The worker used a serif font instead.*
+
+6. The stylesheet reserves the space of the preview and the first object card. Nothing moves when they appear.
+
+The editor has one column up to a window width of 1280 px. The rules are in `src/styles/50-compact.css`. The property `--preview-layout: compact` tells `PreviewLayoutUtils` to show less empty tape, so a short label stays large enough on a phone. Resize handles react to a wider area for touch input.
+
+![Editor on a phone before and after the change](./images/phone-layout.png)
+
+*Screenshots from 2026-12-25: Chrome, 390 × 780 px, local copies of versions 1.5.0 and 1.6.0.*
+
+## Legal Pages And Analytics Consent
+
+- `src/legal/LegalDocuments.mjs` contains the legal notice, the terms, the page about withdrawal and refunds and the privacy policy in German and English. `src/legal/seller.json` contains the operator. `tools/LegalPages.mjs` creates `/impressum.html`, `/terms.html`, `/refunds.html` and `/privacy.html` for the build and the local server. The pages are readable without scripts.
+- The texts describe the data flows of this app. Update both languages and `LegalDocuments.UPDATED` when the app stores, sends or loads something new.
+- `src/legal/LegalDialogController.mjs` opens these pages in a dialog above the editor, so unsaved work stays open. With a modifier key a link opens the page itself.
+- `src/legal/AnalyticsConsent.mjs` loads the analytics tracker only after consent. See [security and privacy](./security-and-privacy.md#analytics).
+
+![Question about analytics and the privacy policy in its dialog](./images/analytics-consent-and-legal-pages.png)
+
+*Screenshots from 2026-12-25: Chrome, 1180 × 760 px, local copy of version 1.6.0.*
 
 ## Worker Architecture
 
 - Worker RPC transport lives in `src/ui/WorkerRpcClient.mjs` and provides request correlation, timeout handling, and stale-response drop behavior.
 - Worker clients in `src/ui/`:
   - `RasterWorkerClient.mjs`: image/icon raster loops
-  - `CodeRasterWorkerClient.mjs`: QR/barcode raster generation
+  - `CodeRasterWorkerClient.mjs`: QR raster generation
   - `ParameterDataWorkerClient.mjs`: spreadsheet parsing (`CSV/XLS/XLSX/ODS`)
   - `ParameterValidationWorkerClient.mjs`: large-row validation + pretty preview computation
   - `PrintPageWorkerPoolClient.mjs`: parallel page rendering for multi-row print jobs
@@ -48,7 +85,7 @@ This repository is the label printer application (editor/UI) and references `lab
 - Runtime behavior:
   - Missing `Worker`/`OffscreenCanvas`/`createImageBitmap` disables only the affected worker path.
   - Worker errors trigger per-request fallback to the previous main-thread implementation.
-  - QR/barcode output parity is preserved by using the same browser runtimes (`qrcode` and `JsBarcode`) in workers.
+  - QR output parity is preserved by using the same browser runtime (`qrcode`) in workers. Barcodes are drawn in the page, because `JsBarcode` does not register itself in a worker.
   - Multi-row print parallelism is enabled only when at least two labels are queued and snapshot constraints are supported.
 
 ## URL-Driven Startup Flow

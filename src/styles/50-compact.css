@@ -1,0 +1,264 @@
+/*
+ * SPDX-FileCopyrightText: 2026 André Fiedler
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/* One column: phones, tablets and small windows. */
+@media (max-width: 1280px) {
+    .main-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rail,
+    .workspace {
+        max-height: none;
+        align-self: stretch;
+        overflow: visible;
+    }
+
+    .workspace {
+        order: -1;
+    }
+
+    /* The preview reads this value. It then shows the label larger instead of 260 mm of tape. */
+    .canvas-wrap {
+        --preview-layout: compact;
+    }
+
+    .stage-body {
+        min-height: min(180px, (100cqw - 80px) * 40 / 60);
+    }
+
+    /* Short fields stand side by side, so the objects follow without a long way to scroll. */
+    .rail {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 10px 24px;
+        align-items: start;
+    }
+
+    .rail > .section {
+        padding: 0;
+    }
+
+    .printer-section,
+    .media-section {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 8px 10px;
+    }
+
+    .media-section {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .printer-section > .section-title,
+    .media-section > .section-title {
+        grid-column: 1 / -1;
+    }
+
+    /* Without a chosen connection these sections only hold a hint. */
+    .rail > .section:has(> .network-fields[hidden]),
+    .rail > .section:has(> .ble-fields[hidden]) {
+        display: none;
+    }
+
+    /* Every section becomes a panel of its own, so the status can move up to the print button. */
+    .inspector {
+        display: contents;
+    }
+
+    .inspector > .section {
+        padding: 14px;
+        border: 1px solid var(--stroke);
+        border-radius: 12px;
+        background: var(--panel-strong);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.03),
+            0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .inspector > .status-section {
+        order: -2;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .status-section > .section-title,
+    .status-section:not(:has(> .status[data-type])) {
+        display: none;
+    }
+
+    .status-section:has(> .status[data-recent]) {
+        position: sticky;
+        top: 8px;
+        z-index: 20;
+    }
+
+    .status-section > .status[data-recent] {
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+
+    .objects-section .items {
+        width: 100%;
+        margin-right: 0;
+        padding-inline: 0;
+    }
+
+    .objects-scroll-indicator:has(+ .items > .item-card-placeholder) {
+        display: none;
+    }
+
+    .item-card-placeholder {
+        height: 736px;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+
+    .footer-actions {
+        justify-content: flex-start;
+        justify-self: start;
+        align-self: start;
+    }
+}
+
+/* Phones and small tablets. */
+@media (max-width: 800px) {
+    .topbar {
+        flex-wrap: wrap;
+        gap: 10px 8px;
+        padding: 10px 12px;
+    }
+
+    /* Leaves room for the language next to it and moves the buttons to a line of their own. */
+    .brand {
+        flex: 1 1 calc(100% - 140px);
+        min-width: 0;
+    }
+
+    .toolbar {
+        display: contents;
+    }
+
+    .locale-group select {
+        min-width: 104px;
+    }
+
+    .actions-group,
+    .print-group,
+    .actions-group > button:not(.icon-button),
+    .print-group > button {
+        flex: 1 1 auto;
+    }
+
+    .main-grid {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .page-footer {
+        padding: 0 10px 10px;
+    }
+
+    .rail,
+    .workspace,
+    .inspector > .section:not(.status-section) {
+        padding: 12px;
+    }
+
+    .workspace-tools {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .workspace-divider {
+        display: none;
+    }
+
+    .zoom-controls {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .zoom-range {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .workspace-tools .pill {
+        flex: 1 1 100%;
+        max-width: none;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 430px) {
+    .actions-group,
+    .topbar {
+        column-gap: 6px;
+    }
+
+    .actions-group > button:not(.icon-button),
+    .print-group > button {
+        padding-inline: 9px;
+    }
+
+    .assistant-toolbar-label {
+        display: none;
+    }
+
+    .item-card-placeholder {
+        height: 754px;
+    }
+
+    /* The chosen values stay readable, for example "LOW (180 × 180 dpi)" next to the tape width. */
+    select {
+        padding-inline: 6px;
+    }
+
+    .media-section {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    }
+
+    .objects-actions > button {
+        padding-inline: 4px;
+    }
+}
+
+/* The smallest phones: no room for two fields side by side. */
+@media (max-width: 350px) {
+    .printer-section,
+    .media-section {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Fingers need larger targets, and iOS zooms into fields with text below 16px. */
+@media (pointer: coarse) {
+    select,
+    input,
+    textarea,
+    .align-target {
+        font-size: 16px;
+    }
+
+    /* The dots sit on the edge of an object, so half of each target lies outside of it. */
+    .preview-hitbox[data-resizable='true']::before,
+    .preview-group-handle::before {
+        content: '';
+        position: absolute;
+        inset: -12px;
+    }
+}

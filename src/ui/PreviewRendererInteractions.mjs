@@ -35,7 +35,23 @@ export class PreviewRendererInteractions extends PreviewRendererRender {
         const selectionSurface = this.els.canvasWrap?.closest?.('.stage') || this.els.canvasWrap || layer
         selectionSurface.addEventListener('pointerdown', this._handleLayerPointerDown)
         this._interactionLayer = layer
+        this._observeStageWidth(selectionSurface)
         return layer
+    }
+
+    /**
+     * Draws the preview again when the stage becomes wider or narrower, for example after a phone was turned.
+     * @param {HTMLElement} stage
+     */
+    _observeStageWidth(stage) {
+        if (typeof ResizeObserver !== 'function') return
+        let width = stage.clientWidth
+        new ResizeObserver(() => {
+            // The preview itself changes the height. Only the width comes from outside.
+            if (!stage.clientWidth || stage.clientWidth === width) return
+            width = stage.clientWidth
+            void this.render()
+        }).observe(stage)
     }
 
     /**
@@ -99,6 +115,8 @@ export class PreviewRendererInteractions extends PreviewRendererRender {
             const selected = this._selectedItemIds.has(entry.id)
             const priority = selected ? (entry.id === this._activeItemId ? count * 2 : count) : 0
             element.style.zIndex = String(priority + index + 1)
+            // The stylesheet lets a finger grab the handles of this object from outside as well.
+            element.dataset.resizable = String(selected && this._selectedItemIds.size === 1)
         })
     }
 
@@ -131,7 +149,8 @@ export class PreviewRendererInteractions extends PreviewRendererRender {
     _ensureInteractable(element) {
         const itemId = element.dataset.itemId
         if (!itemId || this._interactables.has(itemId)) return
-        const interact = this._requireInteract()
+        const interact = this._resolveInteract()
+        if (!interact) return
         const interactable = interact(element).draggable({
             listeners: {
                 start: this._handleInteractDragStart,
@@ -681,8 +700,10 @@ export class PreviewRendererInteractions extends PreviewRendererRender {
         if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null
         const point = { x: clientX - rect.left, y: clientY - rect.top }
         const bounds = { x: 0, y: 0, width: rect.width, height: rect.height }
-        // Resize should trigger only on the visible dots, not broad edge zones.
-        const hitRadius = Math.max(1, this._handleRadius || 3)
+        // Resize should trigger only on the visible dots, not broad edge zones. A finger needs more room than a mouse.
+        const isTouch = event?.pointerType === 'touch' || pointer?.pointerType === 'touch'
+        const dotRadius = Math.max(1, this._handleRadius || 3)
+        const hitRadius = isTouch ? InteractionUtils.getTouchHandleRadius(bounds, dotRadius) : dotRadius
         const allowedHandles = this._getAllowedResizeHandlesForEntry(entry)
         return InteractionUtils.getHandleAtPoint(point, bounds, hitRadius, allowedHandles)
     }

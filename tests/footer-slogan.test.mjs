@@ -22,9 +22,9 @@ function readLocale(locale) {
 
 describe('footer slogan', () => {
     it('renders the centered Germany hosting slogan', async () => {
-        assert.match(html, /<div class="footer-slogan" data-i18n="footer\.slogan">Build and hostet in Germany<\/div>/)
-        assert.equal(readLocale('en').footer.slogan, 'Build and hostet in Germany')
-        assert.equal(readLocale('de').footer.slogan, 'Build and hostet in Germany')
+        assert.match(html, /<div class="footer-slogan" data-i18n="footer\.slogan">Built and hosted in Germany<\/div>/)
+        assert.equal(readLocale('en').footer.slogan, 'Built and hosted in Germany')
+        assert.equal(readLocale('de').footer.slogan, 'In Deutschland entwickelt und gehostet')
 
         const css = await readCssBundle('src/style.css')
         assert.match(css, /\.footer-slogan\s*{[^}]*text-align:\s*center/i)

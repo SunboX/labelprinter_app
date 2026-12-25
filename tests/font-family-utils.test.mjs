@@ -137,3 +137,17 @@ describe('font-family-utils', () => {
         assert.deepEqual(FontFamilyUtils.parsePersistedGoogleFontLinks({}), [])
     })
 })
+
+describe('font names in CSS values', () => {
+    it('quotes names that are not valid on their own', () => {
+        assert.equal(FontFamilyUtils.toCssName('Press Start 2P'), '"Press Start 2P"')
+        assert.equal(FontFamilyUtils.toCssName('Source Sans 3'), '"Source Sans 3"')
+    })
+
+    it('keeps simple names, lists and quoted names as they are', () => {
+        for (const name of ['Barlow', 'Open Sans', 'Arial, sans-serif', '"Exo 2"']) {
+            assert.equal(FontFamilyUtils.toCssName(name), name)
+        }
+        assert.equal(FontFamilyUtils.toCssName(''), 'sans-serif')
+    })
+})

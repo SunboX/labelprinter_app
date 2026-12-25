@@ -1,0 +1,113 @@
+/*
+ * SPDX-FileCopyrightText: 2026 André Fiedler
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/* The legal pages share colors, fonts and the header with the editor. */
+@import './00-core.css';
+@import './60-legal.css';
+
+.topbar {
+    flex-wrap: wrap;
+}
+
+.brand {
+    color: inherit;
+    text-decoration: none;
+}
+
+[data-legal-language][aria-pressed='true'] {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: #0d111a;
+}
+
+.legal-text,
+.page-footer {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 24px 20px;
+}
+
+.legal-text {
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+}
+
+.legal-text h1 {
+    margin: 0 0 4px;
+    font-size: clamp(26px, 5vw, 36px);
+    line-height: 1.2;
+}
+
+.legal-text h2 {
+    margin: 28px 0 6px;
+    font-size: 20px;
+    line-height: 1.3;
+}
+
+.legal-text p {
+    margin: 0 0 12px;
+}
+
+.legal-text a {
+    color: var(--accent);
+}
+
+.legal-text address {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--accent-strong);
+    border-radius: 0 8px 8px 0;
+    background: var(--panel);
+    font-style: normal;
+}
+
+.page-footer {
+    border-top: 1px solid var(--stroke);
+}
+
+.legal-links [aria-current] {
+    color: var(--text);
+    font-weight: 700;
+}
+
+/* The icon alone leaves room for the languages on a phone. */
+@media (max-width: 430px) {
+    .topbar {
+        padding: 10px 12px;
+    }
+
+    .brand-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+    }
+
+    .legal-text,
+    .page-footer {
+        padding: 18px 14px;
+    }
+}
+
+@media print {
+    :root,
+    body,
+    .legal-text address {
+        color-scheme: light;
+        background: #fff;
+        color: #000;
+    }
+
+    .topbar,
+    .page-footer {
+        display: none;
+    }
+
+    .legal-text a {
+        color: #000;
+    }
+}

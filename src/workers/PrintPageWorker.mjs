@@ -6,7 +6,7 @@ const PLACEHOLDER_PATTERN = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g
 const QR_FEED_PADDING_DOTS = 10
 
 /** @type {boolean} */
-let codeRuntimesLoaded = false
+let qrRuntimeLoaded = false
 
 /**
  * Handles incoming print-page rendering requests.
@@ -19,7 +19,6 @@ async function handleWorkerMessage(event) {
     if (!Number.isInteger(requestId) || requestId < 1) return
 
     try {
-        ensureCodeRuntimes()
         const payload = await renderPrintPage(data?.payload)
         postSuccess(requestId, payload)
     } catch (error) {
@@ -29,16 +28,15 @@ async function handleWorkerMessage(event) {
 }
 
 /**
- * Loads QR/barcode browser runtimes once.
+ * Loads the QR browser runtime once, when a page needs it.
  */
-function ensureCodeRuntimes() {
-    if (codeRuntimesLoaded) return
+function ensureQrRuntime() {
+    if (qrRuntimeLoaded) return
     if (typeof importScripts !== 'function') {
-        throw new Error('Worker runtime cannot load QR/barcode scripts.')
+        throw new Error('Worker runtime cannot load the QR script.')
     }
     importScripts('/node_modules/qrcode/build/qrcode.js')
-    importScripts('/node_modules/jsbarcode/dist/JsBarcode.all.min.js')
-    codeRuntimesLoaded = true
+    qrRuntimeLoaded = true
 }
 
 /**
@@ -72,7 +70,7 @@ function postError(requestId, message) {
 
 /**
  * Renders one print page.
- * Supports text/qr/barcode items that remain in flow mode with no rotation.
+ * Supports text and QR items that remain in flow mode with no rotation.
  * @param {{ pageIndex?: number, stateSnapshot?: any, parameterValues?: Record<string, string> }} payload
  * @returns {Promise<{ pageIndex: number, bitmap: ImageBitmap, width: number, height: number, res: object, media: object }>}
  */
@@ -153,32 +151,10 @@ async function renderPrintPage(payload) {
             continue
         }
 
-        if (item.type === 'barcode') {
-            const resolvedBarcodeData = resolveTemplateString(item.data || '', parameterValues)
-            const rawBarcodeWidth = Math.max(16, Math.round(Number(item.width) || 220))
-            const rawBarcodeHeight = Math.max(16, Math.round(Number(item.height) || 64))
-            const constrained = constrainDimensionsToPrintWidth(rawBarcodeWidth, rawBarcodeHeight, printWidth, isHorizontal)
-            const barcodeCanvas = buildBarcodeCanvas(
-                resolvedBarcodeData,
-                constrained.width,
-                constrained.height,
-                item
-            )
-            const span = isHorizontal ? constrained.width : Math.max(constrained.height + 4, constrained.height)
-            blocks.push({
-                ref: item,
-                type: 'barcode',
-                span,
-                barcodeWidth: constrained.width,
-                barcodeHeight: constrained.height,
-                barcodeCanvas
-            })
-            continue
-        }
-
         if (item.type === 'qr') {
             const resolvedQrData = resolveTemplateString(item.data || '', parameterValues)
             const qrSize = clampQrSizeToLabel(state, Number(item.size) || 1)
+            ensureQrRuntime()
             const qrCanvas = await buildQrCanvas(resolvedQrData, qrSize, item)
             blocks.push({
                 ref: item,
@@ -213,8 +189,6 @@ async function renderPrintPage(payload) {
             renderTextFlowBlock({ ctx, canvas, block, flowCursor, feedPadStart, isHorizontal, textDotScale, maxFontDots })
         } else if (block.type === 'qr') {
             renderQrFlowBlock({ ctx, canvas, block, flowCursor, feedPadStart, isHorizontal })
-        } else if (block.type === 'barcode') {
-            renderBarcodeFlowBlock({ ctx, canvas, block, flowCursor, feedPadStart, isHorizontal })
         }
         flowCursor += Math.max(0, Number(block?.span || 0))
     }
@@ -280,7 +254,7 @@ function assertSupportedStateForWorker(state) {
         const type = String(item?.type || '').trim().toLowerCase()
         const mode = String(item?.positionMode || 'flow').trim().toLowerCase()
         const rotation = Math.round(Number(item?.rotation || 0))
-        return !['text', 'qr', 'barcode'].includes(type) || mode !== 'flow' || rotation !== 0
+        return !['text', 'qr'].includes(type) || mode !== 'flow' || rotation !== 0
     })
     if (unsupportedItem) {
         throw new Error('unsupported-worker-print-layout')
@@ -377,31 +351,6 @@ function resolveForcedLengthDots(state, resolution) {
     const minLength = Math.max(0, Math.round(Number(resolution?.minLength) || 0))
     const forcedLengthDots = Math.max(minLength, Math.round((lengthMm / 25.4) * dotsPerInch))
     return Math.max(1, forcedLengthDots)
-}
-
-/**
- * Constrains image-like dimensions to printable width.
- * @param {number} width
- * @param {number} height
- * @param {number} printWidth
- * @param {boolean} isHorizontal
- * @returns {{ width: number, height: number }}
- */
-function constrainDimensionsToPrintWidth(width, height, printWidth, isHorizontal) {
-    const safeWidth = Math.max(1, Math.round(Number(width) || 1))
-    const safeHeight = Math.max(1, Math.round(Number(height) || 1))
-    if (!isHorizontal) {
-        return { width: safeWidth, height: safeHeight }
-    }
-    const crossAxisLimit = Math.max(8, Math.round(Number(printWidth) || 8))
-    if (safeHeight <= crossAxisLimit) {
-        return { width: safeWidth, height: safeHeight }
-    }
-    const scale = crossAxisLimit / safeHeight
-    return {
-        width: Math.max(8, Math.round(safeWidth * scale)),
-        height: Math.max(8, Math.round(safeHeight * scale))
-    }
 }
 
 /**
@@ -517,30 +466,6 @@ function renderQrFlowBlock({ ctx, canvas, block, flowCursor, feedPadStart, isHor
 }
 
 /**
- * Renders one barcode block.
- * @param {{
- *  ctx: OffscreenCanvasRenderingContext2D,
- *  canvas: OffscreenCanvas,
- *  block: any,
- *  flowCursor: number,
- *  feedPadStart: number,
- *  isHorizontal: boolean
- * }} options
- */
-function renderBarcodeFlowBlock({ ctx, canvas, block, flowCursor, feedPadStart, isHorizontal }) {
-    const item = block.ref
-    const drawWidth = Math.max(16, Number(block.barcodeWidth || item.width || 16))
-    const drawHeight = Math.max(16, Number(block.barcodeHeight || item.height || 16))
-    const drawX = isHorizontal
-        ? flowCursor + Number(item.xOffset || 0)
-        : Math.max(0, (canvas.width - drawWidth) / 2 + Number(item.xOffset || 0))
-    const drawY = isHorizontal
-        ? Math.max(0, (canvas.height - drawHeight) / 2 + Number(item.yOffset || 0))
-        : flowCursor + Math.max(0, (Math.max(1, Number(block.span || drawHeight)) - drawHeight) / 2 + Number(item.yOffset || 0))
-    ctx.drawImage(block.barcodeCanvas, drawX, drawY, drawWidth, drawHeight)
-}
-
-/**
  * Rotates a canvas for vertical print orientation.
  * @param {OffscreenCanvas} canvas
  * @returns {OffscreenCanvas}
@@ -640,175 +565,16 @@ async function buildQrCanvas(value, size, item) {
 }
 
 /**
- * Builds one barcode canvas.
- * @param {string} value
- * @param {number} width
- * @param {number} height
- * @param {any} item
- * @returns {OffscreenCanvas}
- */
-function buildBarcodeCanvas(value, width, height, item) {
-    const normalizedValue = String(value || '').trim()
-    const normalizedOptions = normalizeBarcodeOptions(item)
-    if (!normalizedValue) {
-        return buildFallbackBarcodeCanvas(width, height)
-    }
-
-    const barcodeRuntime = globalThis.JsBarcode
-    if (typeof barcodeRuntime !== 'function') {
-        throw new Error('JsBarcode runtime is unavailable.')
-    }
-
-    const source = new OffscreenCanvas(8, 8)
-    const showText = Boolean(normalizedOptions.barcodeShowText)
-    const reservedTextHeight = showText ? 14 : 0
-    const drawHeight = Math.max(8, height - reservedTextHeight)
-    try {
-        barcodeRuntime(source, normalizedValue, {
-            format: normalizedOptions.barcodeFormat,
-            displayValue: showText,
-            width: Math.max(0.1, Number(normalizedOptions.barcodeModuleWidth) || 2),
-            height: drawHeight,
-            margin: Math.max(0, Number(normalizedOptions.barcodeMargin) || 0),
-            lineColor: '#000000',
-            background: '#ffffff',
-            font: 'monospace',
-            fontOptions: 'bold',
-            fontSize: 12,
-            textMargin: 2
-        })
-        if (!source.width || !source.height) {
-            return buildFallbackBarcodeCanvas(width, height)
-        }
-    } catch (_error) {
-        return buildFallbackBarcodeCanvas(width, height)
-    }
-
-    const target = new OffscreenCanvas(width, height)
-    const targetCtx = target.getContext('2d')
-    if (!targetCtx) {
-        throw new Error('Unable to allocate barcode target canvas context.')
-    }
-    targetCtx.fillStyle = '#ffffff'
-    targetCtx.fillRect(0, 0, width, height)
-    targetCtx.imageSmoothingEnabled = false
-    targetCtx.drawImage(source, 0, 0, width, height)
-    return target
-}
-
-/**
- * Builds a fallback barcode placeholder canvas.
- * @param {number} width
- * @param {number} height
- * @returns {OffscreenCanvas}
- */
-function buildFallbackBarcodeCanvas(width, height) {
-    const canvas = new OffscreenCanvas(Math.max(16, width), Math.max(16, height))
-    const context = canvas.getContext('2d')
-    if (!context) {
-        throw new Error('Unable to allocate fallback barcode canvas context.')
-    }
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    context.strokeStyle = '#9aa0ad'
-    context.lineWidth = 1
-    context.setLineDash([3, 2])
-    context.strokeRect(0.5, 0.5, Math.max(0, canvas.width - 1), Math.max(0, canvas.height - 1))
-    context.setLineDash([])
-    return canvas
-}
-
-/**
- * Normalizes barcode options from item-like payloads.
- * @param {any} item
- * @returns {{ barcodeFormat: string, barcodeShowText: boolean, barcodeModuleWidth: number, barcodeMargin: number }}
- */
-function normalizeBarcodeOptions(item) {
-    const source = item && typeof item === 'object' ? item : {}
-    return {
-        barcodeFormat: normalizeBarcodeFormat(source.barcodeFormat ?? source.format),
-        barcodeShowText: normalizeBoolean(source.barcodeShowText ?? source.displayValue, false),
-        barcodeModuleWidth: clampNumber(source.barcodeModuleWidth ?? source.moduleWidth, 0.1, 6, 2),
-        barcodeMargin: clampNumber(source.barcodeMargin ?? source.margin, 0, 30, 0)
-    }
-}
-
-/**
- * Normalizes barcode format values.
- * @param {unknown} value
- * @returns {string}
- */
-function normalizeBarcodeFormat(value) {
-    const supportedFormats = new Set([
-        'CODE128',
-        'CODE128A',
-        'CODE128B',
-        'CODE128C',
-        'CODE39',
-        'EAN13',
-        'EAN8',
-        'EAN5',
-        'EAN2',
-        'UPC',
-        'UPCE',
-        'ITF14',
-        'MSI',
-        'MSI10',
-        'MSI11',
-        'MSI1010',
-        'MSI1110',
-        'codabar',
-        'pharmacode'
-    ])
-    const normalized = String(value || '').trim()
-    if (!normalized) return 'CODE128'
-    if (supportedFormats.has(normalized)) return normalized
-    const upper = normalized.toUpperCase()
-    if (supportedFormats.has(upper)) return upper
-    if (normalized.toLowerCase() === 'codabar') return 'codabar'
-    if (normalized.toLowerCase() === 'pharmacode') return 'pharmacode'
-    return 'CODE128'
-}
-
-/**
- * Clamps one numeric value without discarding fractional dots.
- * @param {unknown} value
- * @param {number} min
- * @param {number} max
- * @param {number} fallback
- * @returns {number}
- */
-function clampNumber(value, min, max, fallback) {
-    const numeric = Number(value)
-    if (!Number.isFinite(numeric)) return fallback
-    return Math.max(min, Math.min(max, numeric))
-}
-
-/**
- * Normalizes unknown values into booleans.
- * @param {unknown} value
- * @param {boolean} fallback
- * @returns {boolean}
- */
-function normalizeBoolean(value, fallback) {
-    if (typeof value === 'boolean') return value
-    if (typeof value === 'number') return value !== 0
-    if (typeof value === 'string') {
-        const normalized = value.trim().toLowerCase()
-        if (['1', 'true', 'yes', 'on'].includes(normalized)) return true
-        if (['0', 'false', 'no', 'off'].includes(normalized)) return false
-    }
-    return fallback
-}
-
-/**
  * Builds a canvas font declaration.
  * @param {{ size: number, family: string, bold?: boolean, italic?: boolean }} options
  * @returns {string}
  */
 function buildTextFontDeclaration({ size, family, bold = false, italic = false }) {
     const safeSize = Math.max(1, Math.round(Number(size) || 1))
-    const safeFamily = String(family || 'sans-serif')
+    const name = String(family || 'sans-serif')
+    // Same rule as FontFamilyUtils.toCssName(), which a classic worker cannot import.
+    const isValue = /^[a-z][\w-]*( [a-z][\w-]*)*$/i.test(name) || /[,"']/.test(name)
+    const safeFamily = isValue ? name : JSON.stringify(name)
     const style = italic ? 'italic ' : ''
     const weight = bold ? '700 ' : ''
     return `${style}${weight}${safeSize}px ${safeFamily}`.trim()

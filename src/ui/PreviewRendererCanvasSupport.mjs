@@ -4,6 +4,7 @@
 
 import { BarcodeUtils } from '../BarcodeUtils.mjs'
 import { QrCodeUtils } from '../QrCodeUtils.mjs'
+import { FontFamilyUtils } from '../FontFamilyUtils.mjs'
 
 /**
  * Shared helpers for canvas barcode rendering and text metric fitting.
@@ -16,7 +17,7 @@ export class PreviewRendererCanvasSupport {
      */
     static buildTextFontDeclaration({ size, family, bold = false, italic = false }) {
         const safeSize = Math.max(1, Number(size) || 1)
-        const safeFamily = String(family || 'sans-serif')
+        const safeFamily = FontFamilyUtils.toCssName(family)
         const style = italic ? 'italic ' : ''
         const weight = bold ? '700 ' : ''
         return `${style}${weight}${safeSize}px ${safeFamily}`.trim()
@@ -86,6 +87,7 @@ export class PreviewRendererCanvasSupport {
                 console.debug('[PreviewRenderer] qr worker fallback:', message)
             }
         }
+        await renderer._loadCodeLibrary?.('qrCode')
         const builtCanvas = await PreviewRendererCanvasSupport.#buildQrCanvas(renderer, data, safeSize, normalizedOptions)
         PreviewRendererCanvasSupport.#setCacheEntry(renderer._qrRenderCache, cacheKey, builtCanvas)
         return builtCanvas
@@ -121,32 +123,8 @@ export class PreviewRendererCanvasSupport {
         if (cached) {
             return cached
         }
-        if (
-            renderer?._codeRasterWorkerClient?.isAvailable?.() &&
-            typeof renderer._codeRasterWorkerClient.buildBarcodeRaster === 'function'
-        ) {
-            try {
-                const workerResult = await renderer._codeRasterWorkerClient.buildBarcodeRaster({
-                    data: String(data || ''),
-                    width: safeWidth,
-                    height: safeHeight,
-                    cacheKey,
-                    options: normalizedOptions
-                })
-                if (workerResult?.bitmap) {
-                    PreviewRendererCanvasSupport.#setCacheEntry(
-                        renderer._barcodeRenderCache,
-                        cacheKey,
-                        workerResult.bitmap
-                    )
-                    return workerResult.bitmap
-                }
-            } catch (error) {
-                const message = error instanceof Error ? error.message : 'unknown worker error'
-                console.debug('[PreviewRenderer] barcode worker fallback:', message)
-            }
-        }
-
+        // Drawn in the page: the barcode library does not work inside a worker.
+        await renderer._loadCodeLibrary?.('barcode')
         const builtCanvas = PreviewRendererCanvasSupport.buildBarcodeCanvas(
             renderer,
             data,

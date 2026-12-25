@@ -7,7 +7,7 @@
 .align-panel {
     position: absolute;
     top: calc(100% + 8px);
-    right: 0;
+    left: 0;
     min-width: 264px;
     padding: 10px;
     border-radius: 12px;
@@ -82,10 +82,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    /* The text changes with every setting. A steady width keeps the tools next to it in place. */
+    min-width: min(42vw, 330px);
     max-width: min(42vw, 360px);
 }
 
 .stage {
+    container-type: inline-size;
     background: #101115;
     border: 1px solid var(--stroke);
     border-radius: 0;
@@ -118,7 +121,8 @@
     display: grid;
     grid-template-columns: 36px 1fr;
     height: 100%;
-    min-height: 360px;
+    /* The height that the preview chooses for the usual 260 × 140 mm next to ruler, padding and tape width. */
+    min-height: min(630px, (100cqw - 80px) * 140 / 260);
 }
 
 .ruler {

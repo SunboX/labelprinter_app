@@ -67,7 +67,7 @@ export class PrintPageWorkerPoolClient {
 
     /**
      * Returns whether the snapshot shape is eligible for worker rendering.
-     * This worker path keeps strict parity by handling text/qr/barcode-only batches.
+     * This worker path handles batches that only contain text and QR codes.
      * @param {{ items?: Array<{ type?: string, positionMode?: string, rotation?: number }> }} stateSnapshot
      * @returns {boolean}
      */
@@ -77,7 +77,7 @@ export class PrintPageWorkerPoolClient {
             const type = String(item?.type || '').trim().toLowerCase()
             const mode = String(item?.positionMode || 'flow').trim().toLowerCase()
             const rotation = Math.round(Number(item?.rotation || 0))
-            return ['text', 'qr', 'barcode'].includes(type) && mode === 'flow' && rotation === 0
+            return ['text', 'qr'].includes(type) && mode === 'flow' && rotation === 0
         })
     }
 

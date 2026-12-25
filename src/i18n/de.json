@@ -30,6 +30,7 @@
         "description": "Stelle beliebige Fragen zum Editor oder sage, was auf dem Label geändert werden soll.",
         "attachSketch": "Skizze anhängen",
         "promptLabel": "Anweisung",
+        "privacy": "Deine Nachricht und ein Bild des Labels werden an OpenAI gesendet.",
         "inputPlaceholder": "Beschreibe, was du brauchst. Beispiel: Füge rechts einen QR-Code hinzu und richte alles vertikal aus.",
         "send": "Senden",
         "removeAttachment": "Entfernen",
@@ -219,14 +220,30 @@
     },
     "footer": {
         "title": "Impressum",
-        "slogan": "Build and hostet in Germany",
+        "slogan": "In Deutschland entwickelt und gehostet",
         "responsible": "Verantwortlich für diese Website",
+        "country": "Deutschland",
         "contact": "Kontakt",
         "version": "Version",
         "githubAria": "GitHub-Repository",
         "githubTitle": "GitHub",
         "mastodonAria": "Mastodon-Profil",
         "mastodonTitle": "Mastodon"
+    },
+    "legal": {
+        "navigation": "Rechtliches",
+        "imprint": "Impressum",
+        "terms": "AGB",
+        "refunds": "Widerruf, Erstattung und Kündigung",
+        "privacy": "Datenschutzerklärung",
+        "close": "Schließen"
+    },
+    "analytics": {
+        "title": "Optionale Nutzungsanalyse",
+        "description": "Dürfen wir messen, wie du die App nutzt? Das hilft uns, sie zu verbessern. Unser eigener Analysedienst setzt keine Cookies, erkennt aber deinen Browser und dein Gerät an ihren Merkmalen wieder (Fingerprinting). Die App funktioniert auch ohne. Deine Wahl kannst du unten auf der Seite ändern.",
+        "accept": "Analyse zulassen",
+        "decline": "Analyse ablehnen",
+        "settings": "Analyse-Einstellungen"
     },
     "shapes": {
         "rect": "Rechteck",
@@ -364,6 +381,7 @@
         "printConfirmMany": "Du wirst {{count}} Labels drucken. Fortfahren?",
         "printCanceled": "Drucken abgebrochen.",
         "appInitFailed": "App-Initialisierung fehlgeschlagen.",
+        "featureLoadFailed": "Dieser Teil der App konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
         "sourceUrlParameter": "Projekt aus URL-Parameter",
         "sourceSharedLink": "Projekt aus geteiltem Link",
         "unknownError": "Unbekannter Fehler"

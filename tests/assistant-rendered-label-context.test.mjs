@@ -35,7 +35,7 @@ describe('assistant rendered-label context', () => {
     })
 
     it('wires preview renderer attachment callback into assistant panel', async () => {
-        const source = await readFile('src/main.mjs', 'utf8')
+        const source = await readFile('src/DeferredFeatures.mjs', 'utf8')
         assert.match(source, /aiAssistant\.getRenderedLabelAttachment = \(\) => previewRenderer\.getRenderedLabelAttachment\(\)/)
     })
 

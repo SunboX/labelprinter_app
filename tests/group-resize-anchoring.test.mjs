@@ -200,6 +200,7 @@ it('keeps manually placed objects at their visible top-left when preceding text 
                         () => {},
                         (key) => key
                     )
+                    renderer._loadCodeLibrary = async () => {}
                     renderer._requireQrCode = () => QRCode
                     renderer._requireBarcode = () => JsBarcode
                     const before = await renderer.buildCanvasFromState()

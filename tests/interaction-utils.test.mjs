@@ -218,3 +218,14 @@ describe('clampTranslationDelta', () => {
         assert.equal(dy, 0)
     })
 })
+
+describe('getTouchHandleRadius', () => {
+    it('gives a finger more room than a mouse', () => {
+        assert.equal(InteractionUtils.getTouchHandleRadius({ width: 200, height: 90 }, 3), 16)
+    })
+
+    it('keeps the middle of a small object free for moving it', () => {
+        assert.equal(InteractionUtils.getTouchHandleRadius({ width: 200, height: 24 }, 3), 8)
+        assert.equal(InteractionUtils.getTouchHandleRadius({ width: 4, height: 4 }, 3), 3)
+    })
+})

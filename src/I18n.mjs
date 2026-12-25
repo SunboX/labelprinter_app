@@ -7,11 +7,15 @@
  */
 export class I18n {
     static SUPPORTED_LOCALES = ['en', 'de']
+    static STORAGE_KEY = 'labelprinter_app_locale'
+    // The site build replaces these addresses with versioned copies.
+    static #catalogUrls = Object.freeze({ en: './i18n/en.json', de: './i18n/de.json' })
+    static #startedCatalogs = 'labelprinterCatalogs'
 
     #translations = {}
     #locale = 'en'
     #defaultLocale = 'en'
-    #storageKey = 'labelprinter_app_locale'
+    #storageKey = I18n.STORAGE_KEY
 
     /**
      * @param {{ defaultLocale?: string, storageKey?: string }} [options={}]
@@ -23,13 +27,37 @@ export class I18n {
     }
 
     /**
-     * Initializes translation bundles and active locale.
+     * Loads the catalog of the preferred locale and activates it.
      * @returns {Promise<void>}
      */
     async init() {
-        await this.#loadTranslations()
-        const detectedLocale = this.#detectPreferredLocale()
+        const detectedLocale = I18n.detectPreferredLocale(this.#storageKey, this.#defaultLocale)
+        try {
+            await this.loadLocale(detectedLocale)
+        } catch (error) {
+            if (detectedLocale === this.#defaultLocale) throw error
+            await this.loadLocale(this.#defaultLocale)
+        }
         this.setLocale(detectedLocale, false)
+    }
+
+    /**
+     * Loads one catalog unless it is available already.
+     * @param {string} locale
+     * @returns {Promise<void>}
+     */
+    async loadLocale(locale) {
+        const normalizedLocale = I18n.#normalizeLocale(locale)
+        if (this.#translations[normalizedLocale]) return
+        this.#translations[normalizedLocale] = await I18n.startLoading(normalizedLocale)
+    }
+
+    /**
+     * Loads the other catalogs, so a later language change does not wait for the network.
+     * @returns {Promise<void>}
+     */
+    async loadRemainingLocales() {
+        await Promise.all(I18n.SUPPORTED_LOCALES.map((locale) => this.loadLocale(locale)))
     }
 
     /**
@@ -81,65 +109,77 @@ export class I18n {
      * @param {ParentNode} [root=document]
      */
     applyTranslations(root = document) {
-        root.querySelectorAll('[data-i18n]').forEach((node) => {
-            const key = node.getAttribute('data-i18n')
-            if (!key) return
-            node.textContent = this.t(key)
-        })
+        I18n.applyTexts(root, (key) => this.t(key))
+    }
 
-        root.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
-            const key = node.getAttribute('data-i18n-placeholder')
-            if (!key || !('placeholder' in node)) return
-            node.placeholder = this.t(key)
+    /**
+     * Writes texts into the nodes that name them. Unchanged nodes stay untouched, so the browser does not lay them out again.
+     * @param {ParentNode} root
+     * @param {(key: string) => string | undefined} translate
+     */
+    static applyTexts(root, translate) {
+        /**
+         * Visits every node with one of the i18n attributes that has a text.
+         * @param {string} attribute
+         * @param {(node: any, text: string) => void} write
+         */
+        const visit = (attribute, write) => {
+            root.querySelectorAll(`[${attribute}]`).forEach((node) => {
+                const key = node.getAttribute(attribute)
+                const text = key ? translate(key) : undefined
+                if (text !== undefined) write(node, text)
+            })
+        }
+        visit('data-i18n', (node, text) => {
+            if (node.textContent !== text) node.textContent = text
         })
-
-        root.querySelectorAll('[data-i18n-title]').forEach((node) => {
-            const key = node.getAttribute('data-i18n-title')
-            if (!key) return
-            node.title = this.t(key)
+        visit('data-i18n-placeholder', (node, text) => {
+            if ('placeholder' in node && node.placeholder !== text) node.placeholder = text
         })
-
-        root.querySelectorAll('[data-i18n-aria-label]').forEach((node) => {
-            const key = node.getAttribute('data-i18n-aria-label')
-            if (!key) return
-            node.setAttribute('aria-label', this.t(key))
+        visit('data-i18n-title', (node, text) => {
+            if (node.title !== text) node.title = text
+        })
+        visit('data-i18n-aria-label', (node, text) => {
+            if (node.getAttribute('aria-label') !== text) node.setAttribute('aria-label', text)
         })
     }
 
     /**
-     * Loads all supported translation bundles.
-     * @returns {Promise<void>}
+     * Loads one catalog. A request that the page has already started is continued instead of repeated.
+     * @param {string} locale
+     * @returns {Promise<Record<string, any>>}
      */
-    async #loadTranslations() {
-        const loadTasks = I18n.SUPPORTED_LOCALES.map(async (locale) => {
-            const response = await fetch(`./i18n/${locale}.json`, { cache: 'no-store' })
-            if (!response.ok) {
-                throw new Error(`Failed to load locale ${locale}: HTTP ${response.status}`)
-            }
-            const payload = await response.json()
-            this.#translations[locale] = payload && typeof payload === 'object' ? payload : {}
-        })
-        await Promise.all(loadTasks)
+    static startLoading(locale) {
+        const started = (globalThis[I18n.#startedCatalogs] ??= {})
+        started[locale] ??= I18n.#fetchCatalog(locale)
+        // The caller that needs the catalog handles the error, and the next attempt starts over.
+        started[locale].catch(() => delete started[locale])
+        return started[locale]
+    }
+
+    /**
+     * Fetches one catalog.
+     * @param {string} locale
+     * @returns {Promise<Record<string, any>>}
+     */
+    static async #fetchCatalog(locale) {
+        const response = await fetch(I18n.#catalogUrls[locale])
+        if (!response.ok) {
+            throw new Error(`Failed to load locale ${locale}: HTTP ${response.status}`)
+        }
+        const payload = await response.json()
+        return payload && typeof payload === 'object' ? payload : {}
     }
 
     /**
      * Detects locale preference from URL, localStorage, or browser language.
+     * @param {string} [storageKey]
+     * @param {string} [defaultLocale='en']
      * @returns {string}
      */
-    #detectPreferredLocale() {
-        const params = new URLSearchParams(window.location.search)
-        const urlLocale = params.get('lang')
-        if (urlLocale) {
-            return I18n.#normalizeLocale(urlLocale)
-        }
-
-        const storedLocale = window.localStorage.getItem(this.#storageKey)
-        if (storedLocale) {
-            return I18n.#normalizeLocale(storedLocale)
-        }
-
-        const browserLocale = window.navigator.language || this.#defaultLocale
-        return I18n.#normalizeLocale(browserLocale)
+    static detectPreferredLocale(storageKey = I18n.STORAGE_KEY, defaultLocale = 'en') {
+        const urlLocale = new URLSearchParams(window.location.search).get('lang')
+        return I18n.#normalizeLocale(urlLocale || window.localStorage.getItem(storageKey) || window.navigator.language || defaultLocale)
     }
 
     /**

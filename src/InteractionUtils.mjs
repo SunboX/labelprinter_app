@@ -54,6 +54,17 @@ export class InteractionUtils {
     }
 
     /**
+     * Returns the size of the area around a handle that reacts to a finger.
+     * The middle third of a small object stays free, so it can still be moved.
+     * @param {{ width: number, height: number }} bounds
+     * @param {number} dotRadius
+     * @returns {number}
+     */
+    static getTouchHandleRadius(bounds, dotRadius) {
+        return Math.max(dotRadius, Math.min(16, bounds.width / 3, bounds.height / 3))
+    }
+
+    /**
      * Returns the handle name at a given point.
      * @param {{ x: number, y: number }} point
      * @param {{ x: number, y: number, width: number, height: number }} bounds

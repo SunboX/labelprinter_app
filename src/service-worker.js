@@ -8,8 +8,11 @@ importScripts('/offline-assets.js')
 const { files, version, development } = self.offlineAssets
 const cacheName = 'labelprinter-app-static-v1'
 const keys = new Map()
+/** Files in this folder carry their revision in the name, so the browser may also keep them outside this cache. */
+const isHashed = (path) => path.startsWith('/assets/app/')
 for (const [path, integrity] of Object.entries(files)) {
-    keys.set(path, new URL(path + '?rev=' + encodeURIComponent(integrity), self.location.origin).href)
+    const revision = isHashed(path) ? '' : '?rev=' + encodeURIComponent(integrity)
+    keys.set(path, new URL(path + revision, self.location.origin).href)
 }
 
 /**
@@ -22,7 +25,9 @@ async function prepareOffline() {
     const missing = []
     for (const [path, url] of keys) {
         if (!stored.has(url)) {
-            missing.push(new Request(url, { integrity: files[path], redirect: 'error', cache: 'reload' }))
+            // The page has just loaded most of the hashed files. There is no need to download them twice.
+            const cache = isHashed(path) ? 'default' : 'reload'
+            missing.push(new Request(url, { integrity: files[path], redirect: 'error', cache }))
         }
     }
     // Limit simultaneous requests, especially on the first visit with the whole icon library.

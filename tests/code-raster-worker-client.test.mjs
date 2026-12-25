@@ -48,7 +48,7 @@ describe('code-raster-worker-client', () => {
             return {
                 cacheKey: payload.cacheKey,
                 width: payload.width,
-                height: payload.height,
+                height: payload.width,
                 bitmap: { id: 'qr-bitmap' }
             }
         })
@@ -64,33 +64,7 @@ describe('code-raster-worker-client', () => {
         assert.equal(capturedPayload.mode, 'qr')
         assert.equal(capturedPayload.data, 'HELLO')
         assert.equal(capturedPayload.width, 88)
-        assert.equal(capturedPayload.height, 88)
         assert.equal(result.cacheKey, 'qr::88::hello')
-    })
-
-    it('normalizes barcode dimensions and forwards barcode mode', async () => {
-        let capturedPayload = null
-        const rpcDouble = createRpcDouble(async (_type, payload) => {
-            capturedPayload = payload
-            return {
-                cacheKey: payload.cacheKey,
-                width: payload.width,
-                height: payload.height,
-                bitmap: { id: 'barcode-bitmap' }
-            }
-        })
-        const client = new CodeRasterWorkerClient({ rpcClient: rpcDouble })
-        await client.buildBarcodeRaster({
-            data: '123456',
-            width: 0,
-            height: 0,
-            cacheKey: 'bar::123456',
-            options: { barcodeFormat: 'CODE128' }
-        })
-
-        assert.equal(capturedPayload.mode, 'barcode')
-        assert.equal(capturedPayload.width, 1)
-        assert.equal(capturedPayload.height, 1)
     })
 
     it('terminates and disables on transport-level RPC failures', async () => {
@@ -119,10 +93,9 @@ describe('code-raster-worker-client', () => {
         const client = new CodeRasterWorkerClient({ rpcClient: rpcDouble })
 
         await assert.rejects(() =>
-            client.buildBarcodeRaster({
+            client.buildQrRaster({
                 data: 'bad',
                 width: 32,
-                height: 16,
                 cacheKey: 'bad',
                 options: {}
             })

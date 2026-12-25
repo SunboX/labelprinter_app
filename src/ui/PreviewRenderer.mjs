@@ -15,7 +15,7 @@ export class PreviewRenderer extends PreviewRendererInteractions {
      * @param {(key: string, params?: Record<string, string | number>) => string} translate
      * @param {{
      *  rasterWorkerClient?: { isAvailable?: () => boolean, rasterizeImage?: Function, rasterizeIcon?: Function } | null,
-     *  codeRasterWorkerClient?: { isAvailable?: () => boolean, buildQrRaster?: Function, buildBarcodeRaster?: Function } | null
+     *  codeRasterWorkerClient?: { isAvailable?: () => boolean, buildQrRaster?: Function } | null
      * }} [options={}]
      */
     constructor(els, state, setStatus, translate, options = {}) {

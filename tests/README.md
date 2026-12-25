@@ -6,6 +6,23 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Tests
 
+## Website build and loading
+
+- `tests/site-builder.test.mjs` builds the website in memory. It checks the preloaded modules, hashed names, the offline list, the legal pages and that no sources or server files are published.
+- `tests/startup-tasks.test.mjs`, `tests/page-boot.test.mjs`, `tests/deferred-features.test.mjs`, `tests/vendor-scripts.test.mjs` and `tests/font-readiness.test.mjs` cover the start of the editor and the parts that load later, including failed downloads.
+- Run `npm run preview` and open `http://localhost:3000/`. The label, the first object card and all texts appear without moving. Add a QR code and a barcode, open the assistant and click **Print**. Each part loads on first use.
+
+## Legal pages and analytics consent
+
+- `tests/legal-pages.test.mjs`, `tests/legal-dialog-controller.test.mjs` and `tests/analytics-consent.test.mjs` cover both languages, the dialog and all consent states.
+- Open the website in a fresh profile. Decline the question about analytics and reload. The question must not appear again, and the browser must not contact `analytics.andrefiedler.de`. Open **Analytics settings** in the footer to change the choice.
+- Open each legal link in the footer, switch the language inside the dialog and close it with Escape, with the button and with a click beside it. The label must remain unchanged. Open `/privacy.html` directly as well.
+
+## Narrow windows and touch
+
+- `tests/compact-layout.test.mjs`, `tests/preview-layout-utils.test.mjs`, `tests/ruler-utils.test.mjs` and `tests/interaction-utils.test.mjs` cover the layout with one column, the size of the preview, the ruler and touch handles.
+- Open the website on a phone or in a window with a width of 390 px. Nothing may be wider than the window. Drag an object, resize it with a handle, scroll the page beside it and turn the phone.
+
 ## Offline Website
 
 - `tests/offline-assets.test.mjs`, `tests/offline-support.test.mjs` and `tests/offline-worker.test.mjs` cover install metadata, runtime files, status changes, network exclusions and incomplete updates.

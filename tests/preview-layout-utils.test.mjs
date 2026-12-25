@@ -96,3 +96,24 @@ describe('computeAutoLabelLengthDots', () => {
         assert.equal(length, 80)
     })
 })
+
+describe('computePreviewMetrics on a page with one column', () => {
+    it('shows a short label larger instead of 260 mm of tape', () => {
+        const wide = PreviewLayoutUtils.computePreviewMetrics(26, 9, 280)
+        const compact = PreviewLayoutUtils.computePreviewMetrics(26, 9, 280, 0, true)
+        assert.ok(wide.pxPerMm < 1.1)
+        assert.equal(compact.pxPerMm, 4.5)
+        assert.equal(compact.displayHeightMm, 40)
+        assert.ok(Math.abs(compact.displayWidthMm * compact.pxPerMm - 280) < 0.001)
+    })
+
+    it('still fits a long label into the available width', () => {
+        const { displayWidthMm, pxPerMm } = PreviewLayoutUtils.computePreviewMetrics(150, 24, 280, 0, true)
+        assert.equal(displayWidthMm, 160)
+        assert.equal(pxPerMm, 280 / 160)
+    })
+
+    it('never shows more empty tape than the wide page', () => {
+        assert.equal(PreviewLayoutUtils.computePreviewMetrics(26, 9, 2000, 0, true).displayWidthMm, 260)
+    })
+})

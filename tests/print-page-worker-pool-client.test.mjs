@@ -133,7 +133,7 @@ describe('print-page-worker-pool-client', () => {
         assert.equal(rpcClient.wasTerminated(), false)
     })
 
-    it('accepts only flow-mode text, qr, and barcode items for worker snapshots', () => {
+    it('accepts only flow-mode text and qr items for worker snapshots', () => {
         const rpcClient = createRpcDouble(async () => ({
             pageIndex: 0,
             res: { id: 'LOW' },
@@ -148,11 +148,15 @@ describe('print-page-worker-pool-client', () => {
             client.canRenderStateSnapshot({
                 items: [
                     { type: 'text', positionMode: 'flow', rotation: 0 },
-                    { type: 'qr', positionMode: 'flow', rotation: 0 },
-                    { type: 'barcode', positionMode: 'flow', rotation: 0 }
+                    { type: 'qr', positionMode: 'flow', rotation: 0 }
                 ]
             }),
             true
+        )
+        assert.equal(
+            client.canRenderStateSnapshot({ items: [{ type: 'barcode', positionMode: 'flow', rotation: 0 }] }),
+            false,
+            'pages with barcodes are drawn in the page right away'
         )
         assert.equal(
             client.canRenderStateSnapshot({ items: [{ type: 'image', positionMode: 'flow', rotation: 0 }] }),

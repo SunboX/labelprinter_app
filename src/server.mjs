@@ -10,6 +10,7 @@ import { config as loadDotEnv } from 'dotenv'
 import { AssistantBackendConfig } from './AssistantBackendConfig.mjs'
 import { AssistantToolChoiceUtils } from './AssistantToolChoiceUtils.mjs'
 import { ExtensionPackage } from '../tools/ExtensionPackage.mjs'
+import { LegalPages } from '../tools/LegalPages.mjs'
 import { OfflineAssets } from '../tools/OfflineAssets.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -57,6 +58,11 @@ let docsCachePromise = null
 
 app.use(express.json({ limit: '8mb' }))
 app.use(applyWebMcpResponseHeaders)
+app.use('/docs', express.static(join(projectRoot, 'docs')))
+if (process.argv.includes('--build')) {
+    // “npm run preview” shows the files exactly as they are published.
+    app.use(express.static(join(projectRoot, 'dist'), staticAssetOptions))
+}
 app.get(['/labelprinter-wifi.zip', '/src/labelprinter-wifi.zip'], async (_req, res, next) => {
     try {
         res.type('zip').set('Cache-Control', 'no-cache').send(Buffer.from(await ExtensionPackage.build()))
@@ -66,13 +72,17 @@ app.get(['/labelprinter-wifi.zip', '/src/labelprinter-wifi.zip'], async (_req, r
 })
 app.get('/offline-assets.js', async (_req, res, next) => {
     try {
-        res.type('js').set('Cache-Control', 'no-cache').send(await OfflineAssets.build(true))
+        res.type('js').set('Cache-Control', 'no-cache').send(await OfflineAssets.build())
     } catch (error) {
         next(error)
     }
 })
+for (const [address, html] of await LegalPages.build()) {
+    app.get([address, '/src' + address], (_req, res) => {
+        res.type('html').send(html)
+    })
+}
 app.use('/node_modules', express.static(join(projectRoot, 'node_modules')))
-app.use('/docs', express.static(join(projectRoot, 'docs')))
 app.use('/src', express.static(__dirname, staticAssetOptions))
 app.use(express.static(__dirname, staticAssetOptions))
 

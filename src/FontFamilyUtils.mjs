@@ -41,6 +41,18 @@ export class FontFamilyUtils {
     }
 
     /**
+     * Returns a family name for use in a CSS font value.
+     * Names such as “Press Start 2P” are only valid in quotes. Without them a canvas keeps its previous font.
+     * @param {string | null | undefined} family
+     * @returns {string}
+     */
+    static toCssName(family) {
+        const name = String(family || 'sans-serif')
+        const isValue = /^[a-z][\w-]*( [a-z][\w-]*)*$/i.test(name) || /[,"']/.test(name)
+        return isValue ? name : JSON.stringify(name)
+    }
+
+    /**
      * Normalizes and de-duplicates Google Fonts URLs.
      * @param {unknown[]} urls
      * @returns {string[]}

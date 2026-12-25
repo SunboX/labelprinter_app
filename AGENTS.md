@@ -20,6 +20,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - `src/index.html`
 - `src/style.css`
 - `src/styles/`
+- `src/legal/` (legal texts and consent to analytics)
+- `tools/SiteBuilder.mjs` (website build)
 - `README.md`
 
 ## Build, Run, Test
@@ -27,6 +29,16 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - Run: `npm start`
 - Open: `http://localhost:3000/src/`
 - Test: `npm test`
+- Build the website into `dist/`: `npm run build`
+- Build and serve it: `npm run preview`, then open `http://localhost:3000/`
+
+## Loading Performance
+- The first label must not wait for code it does not need. Load further features through `src/DeferredFeatures.mjs`, libraries through `src/VendorScripts.mjs`.
+- Reserve the space of content that arrives later, so the page does not move.
+- Check changes to imports, styles or start-up code in the built website, not only in the local server.
+
+## Legal Texts
+- The texts in `src/legal/LegalDocuments.mjs` describe the real data flows. Update both languages and the date whenever the app stores, sends or loads something new.
 
 ## Coding Style & Naming Conventions
 - Prettier settings are in `.prettierrc.json`: 4-space indent, single quotes, no semicolons, no trailing commas.

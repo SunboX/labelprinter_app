@@ -28,72 +28,52 @@ jobs:
         id: changes
         with:
           filters: |
-            deps:
+            site:
+              - 'src/**'
+              - 'tools/**'
+              - 'browser-extension/**'
+              - 'LICENSES/**'
               - 'package.json'
               - 'package-lock.json'
-            src:
-              - 'src/**'
-              - 'tools/OfflineAssets.mjs'
-              - 'browser-extension/**'
-              - 'LICENSES/GPL-3.0-or-later.txt'
-              - 'tools/ExtensionPackage.mjs'
+              - '.github/workflows/deploy-ftp.yml'
             api:
               - 'api/**'
             docs:
               - 'docs/**'
            
-      # 1) Deploy src -> /
-      # Deploy src always (or only if src changed)
-      # Dependencies go first: new app code may need new exports of a dependency,
-      # while an updated dependency still works with the app code that is online.
+      # 1) Build the website and deploy it -> /
+      # New files arrive before the page that uses them. Files of the previous version go last.
       - uses: actions/setup-node@v4
-        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
+        if: steps.changes.outputs.site == 'true'
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-          
-      - name: Install production dependencies
-        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
-        run: npm ci --omit=dev
 
-      - name: Generate offline asset list and integrity hashes
-        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
-        run: npm run build:offline
+      # The build only bundles JavaScript, so no package needs to compile or download anything.
+      - name: Install dependencies
+        if: steps.changes.outputs.site == 'true'
+        run: npm ci --ignore-scripts
 
-      - name: Deploy node_modules
-        if: steps.changes.outputs.deps == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./node_modules/
-          server-dir: /node_modules/
-          exclude: |
-            **/.git*
-            **/.github/**
-            **/.env
-            **/.env.*
-            **/*.env
-            **/*.env.*
-          state-name: .ftp-deploy-nm-state.json
+      - name: Build website
+        if: steps.changes.outputs.site == 'true'
+        run: npm run build
 
-      - name: Deploy src to /
-        if: steps.changes.outputs.src == 'true' || steps.changes.outputs.deps == 'true'
+      - name: Deploy dist to /
+        if: steps.changes.outputs.site == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
-          local-dir: ./src/
+          local-dir: ./dist/
           server-dir: /
           exclude: |
-            **/node_modules/**
             **/.env
             **/.env.*
             **/*.env
             **/*.env.*
+          # This file lists what the website consisted of so far. A new name would leave all old files online.
           state-name: .ftp-deploy-src-state.json
 
       # 2) Deploy PHP backend -> /api/
@@ -133,6 +113,3 @@ jobs:
             **/*.env
             **/*.env.*
           state-name: .ftp-deploy-docs-state.json
-
-      # 4) Deploy node_modules -> /node_modules/
-      # Only install+deploy node_modules when deps changed

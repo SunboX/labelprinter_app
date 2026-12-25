@@ -5,7 +5,7 @@
 import { WorkerRpcClient } from './WorkerRpcClient.mjs'
 
 /**
- * Worker client for QR and barcode raster rendering.
+ * Worker client for QR raster rendering.
  */
 export class CodeRasterWorkerClient {
     #rpcClient = null
@@ -70,15 +70,6 @@ export class CodeRasterWorkerClient {
     }
 
     /**
-     * Builds one barcode raster bitmap.
-     * @param {{ data?: string, width?: number, height?: number, cacheKey?: string, options?: object }} request
-     * @returns {Promise<{ cacheKey: string, bitmap: ImageBitmap, width: number, height: number }>}
-     */
-    async buildBarcodeRaster(request) {
-        return this.#buildCodeRaster('barcode', request)
-    }
-
-    /**
      * Terminates the underlying worker transport.
      */
     terminate() {
@@ -88,8 +79,8 @@ export class CodeRasterWorkerClient {
 
     /**
      * Sends one code-raster request.
-     * @param {'qr' | 'barcode'} mode
-     * @param {{ data?: string, width?: number, height?: number, cacheKey?: string, options?: object }} request
+     * @param {'qr'} mode
+     * @param {{ data?: string, width?: number, cacheKey?: string, options?: object }} request
      * @returns {Promise<{ cacheKey: string, bitmap: ImageBitmap, width: number, height: number }>}
      */
     async #buildCodeRaster(mode, request) {
@@ -97,12 +88,10 @@ export class CodeRasterWorkerClient {
             throw new Error('Code raster worker is unavailable.')
         }
         const safeWidth = Math.max(1, Math.round(Number(request?.width) || 1))
-        const safeHeight = Math.max(1, Math.round(Number(request?.height) || safeWidth))
         const payload = {
             mode,
             data: String(request?.data || ''),
             width: safeWidth,
-            height: safeHeight,
             cacheKey: String(request?.cacheKey || ''),
             options: request?.options && typeof request.options === 'object' ? request.options : {}
         }

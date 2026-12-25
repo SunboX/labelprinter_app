@@ -8,9 +8,11 @@ import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { ICON_MANIFEST } from '../src/assets/icons/icon-manifest.mjs'
+import { LegalPages } from '../tools/LegalPages.mjs'
 import { OfflineAssets } from '../tools/OfflineAssets.mjs'
 
 const html = await readFile('src/index.html', 'utf8')
+const vendorScripts = await readFile('src/VendorScripts.mjs', 'utf8')
 const manifest = JSON.parse(await readFile('src/app.webmanifest', 'utf8'))
 const self = {}
 runInNewContext(await OfflineAssets.build(), { self })
@@ -36,7 +38,7 @@ describe('installable website', () => {
     })
 
     it('pins the public editor, print runtimes and lazy assets to their file contents', async () => {
-        assert.equal(development, false)
+        assert.equal(development, true)
         assert.equal(version, JSON.parse(await readFile('package.json', 'utf8')).version)
         const paths = [
             '/index.html',
@@ -46,11 +48,12 @@ describe('installable website', () => {
             '/ui/OfflineSupport.mjs',
             '/i18n/en.json',
             '/i18n/de.json',
-            '/assets/fonts/Barlow-Regular.ttf',
+            '/assets/fonts/Barlow-Regular.woff2',
+            '/legal/main.mjs',
             '/node_modules/labelprinterkit-web/src/index.mjs',
             '/node_modules/labelprinterkit-web/src/backends/WebNetworkBackend.mjs',
             '/node_modules/xlsx/xlsx.mjs',
-            ...Array.from(html.matchAll(/src="(\/node_modules\/[^"]+)"/g), (match) => match[1]),
+            ...Array.from(vendorScripts.matchAll(/url: '(\/node_modules\/[^']+)'/g), (match) => match[1]),
             ...['Raster', 'PrintPage', 'ParameterData', 'ParameterValidation', 'CodeRaster'].map(
                 (name) => '/workers/' + name + 'Worker.mjs'
             )
@@ -62,12 +65,28 @@ describe('installable website', () => {
         for (const { file } of ICON_MANIFEST) {
             assert.ok(files['/assets/icons/' + file], file)
         }
+        for (const address of (await LegalPages.build()).keys()) {
+            assert.ok(files[address], address)
+        }
+    })
+
+    it('describes the same files with the same list, regardless of their order', () => {
+        const entries = [
+            ['/b.js', Buffer.from('b')],
+            ['/a.js', Buffer.from('a')]
+        ]
+        const list = OfflineAssets.describe(entries, '1.0.0')
+        assert.equal(list, OfflineAssets.describe(entries.toReversed(), '1.0.0'))
+        assert.match(list, /"development":false/)
     })
 
     it('excludes server files, APIs, third-party hosts and URL parameters', () => {
         for (const path of Object.keys(files)) {
             assert.match(path, /^\/[^/?#]+(?:\/[^/?#]+)*$/)
-            assert.doesNotMatch(path, /^\/(?:api\/|docs\/|server\.mjs|AssistantBackendConfig\.mjs)|\/node\/|\.env/)
+            assert.doesNotMatch(
+                path,
+                /^\/(?:api\/|docs\/|server\.mjs|AssistantBackendConfig\.mjs|legal\/LegalDocuments\.mjs)|\/node\/|\.env/
+            )
         }
     })
 })

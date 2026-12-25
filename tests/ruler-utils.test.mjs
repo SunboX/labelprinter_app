@@ -77,3 +77,19 @@ describe('isAxisPositionVisible', () => {
         assert.equal(RulerUtils.isAxisPositionVisible(204, 200, 1), false)
     })
 })
+
+describe('ruler steps', () => {
+    it('numbers every 10 mm as long as the numbers do not overlap', () => {
+        assert.equal(RulerUtils.computeLabelStepMm(4.5), 10)
+        assert.equal(RulerUtils.computeLabelStepMm(2.2), 10)
+        assert.equal(RulerUtils.computeLabelStepMm(1.5), 20)
+        assert.equal(RulerUtils.computeLabelStepMm(0.3), 100)
+        assert.equal(RulerUtils.computeLabelStepMm(0.01), 500)
+    })
+
+    it('leaves out marks that would form a solid bar', () => {
+        assert.equal(RulerUtils.computeTickStepMm(4.5), 1)
+        assert.equal(RulerUtils.computeTickStepMm(1), 5)
+        assert.equal(RulerUtils.computeTickStepMm(0.4), 10)
+    })
+})

@@ -25,6 +25,12 @@
     outline-offset: 2px;
 }
 
+/* Keeps the place of the first object until the editor has started, so nothing below it jumps. */
+.item-card-placeholder {
+    flex: none;
+    height: 819px;
+}
+
 .item-card .controls {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -410,34 +416,6 @@ input[type='range'] {
     width: auto;
     margin-top: 0;
     white-space: nowrap;
-}
-
-@media (max-width: 1280px) {
-    .rail,
-    .workspace,
-    .inspector {
-        max-height: none;
-        align-self: stretch;
-    }
-    .rail,
-    .workspace {
-        overflow: visible;
-    }
-    .main-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .workspace {
-        order: -1;
-    }
-    .footer-grid {
-        grid-template-columns: 1fr;
-        align-items: start;
-    }
-    .footer-actions {
-        justify-content: flex-start;
-        justify-self: start;
-        align-self: start;
-    }
 }
 
 .image-dimension-inputs {

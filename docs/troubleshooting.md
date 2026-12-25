@@ -157,7 +157,7 @@ Symptoms:
 Checks:
 
 - Save open labels first. Visit the site with internet access to let the browser prepare any updates. Close all editor tabs and installed app windows, then reopen the site and check the footer version.
-- On self-hosted sites, regenerate `offline-assets.js` with `npm run build:offline` using the exact files being deployed. Check that the host serves these files unchanged and uses the revalidation headers from `src/.htaccess`.
+- On self-hosted sites, run `npm run build` and upload the complete contents of `dist/`, including `offline-assets.js` and `.htaccess`. Files from different builds do not work together. Check that the host serves the files unchanged and applies the cache headers from `.htaccess`.
 
 ## USB Printer Not Listed
 

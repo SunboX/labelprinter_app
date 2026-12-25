@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createHash } from 'node:crypto'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { readdir, readFile } from 'node:fs/promises'
 import { ExtensionPackage } from './ExtensionPackage.mjs'
+import { LegalPages } from './LegalPages.mjs'
 import { ICON_MANIFEST } from '../src/assets/icons/icon-manifest.mjs'
 
 const root = new URL('../', import.meta.url)
 
-/** Build the same service worker asset list for static hosting and the local server. */
+/** Builds the list of files that the service worker keeps for offline use. */
 export class OfflineAssets {
     /**
-     * Collect browser resources only. The deployed src directory is the web root.
+     * Collects the browser resources of the unbundled app on the local server.
      * @returns {Promise<string[]>}
      */
     static async #paths() {
@@ -34,11 +34,12 @@ export class OfflineAssets {
         ]
         const directories = {
             src: /^(?!server\.|AssistantBackendConfig\.).+\.mjs$/,
+            'src/legal': /^(?!LegalDocuments\.).+\.mjs$/,
             'src/ui': /\.mjs$/,
             'src/workers': /\.mjs$/,
             'src/i18n': /\.json$/,
             'src/styles': /\.css$/,
-            'src/assets/fonts': /\.ttf$/,
+            'src/assets/fonts': /\.woff2$/,
             'node_modules/labelprinterkit-web/src': /\.mjs$/,
             'node_modules/labelprinterkit-web/src/backends': /\.mjs$/,
             'node_modules/@w3c/webmcp-polyfill/dist': /^(index|events|frames|tool)\.js$/
@@ -51,29 +52,38 @@ export class OfflineAssets {
                 }
             }
         }
-        return paths.sort()
+        return paths
     }
 
     /**
-     * File digests invalidate only changed resources and guard against partial FTP deployments.
-     * @param {boolean} [development=false] Include the local server's /src aliases.
+     * Lists the unbundled app for the local server.
      * @returns {Promise<string>}
      */
-    static async build(development = false) {
+    static async build() {
         const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'))
         const paths = await OfflineAssets.#paths()
         const entries = await Promise.all(
             paths.map(async (path) => {
                 const bytes = path === 'src/labelprinter-wifi.zip' ? await ExtensionPackage.build() : await readFile(new URL(path, root))
-                const digest = createHash('sha256').update(bytes).digest('base64')
-                return ['/' + path.replace(/^src\//, ''), 'sha256-' + digest]
+                return ['/' + path.replace(/^src\//, ''), bytes]
             })
         )
-        const files = Object.fromEntries(entries)
-        return 'self.offlineAssets = ' + JSON.stringify({ version, development, files }, null, 4) + '\n'
+        return OfflineAssets.describe([...entries, ...(await LegalPages.build())], version, true)
     }
-}
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    await writeFile(new URL('src/offline-assets.js', root), await OfflineAssets.build())
+    /**
+     * Writes the list as a script for the service worker.
+     * File digests invalidate only changed resources and guard against partial FTP deployments.
+     * @param {Array<[string, Uint8Array | string]>} entries Contents by address.
+     * @param {string} version
+     * @param {boolean} [development=false] Whether the worker prefers live files and knows the /src aliases of the local server.
+     * @returns {string}
+     */
+    static describe(entries, version, development = false) {
+        // Browsers compare the list byte by byte, so the same files must always result in the same list.
+        const files = Object.fromEntries(
+            entries.map(([address, bytes]) => [address, 'sha256-' + createHash('sha256').update(bytes).digest('base64')]).sort()
+        )
+        return 'self.offlineAssets = ' + JSON.stringify({ version, development, files }, null, development ? 4 : 0) + '\n'
+    }
 }

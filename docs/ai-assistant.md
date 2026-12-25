@@ -109,7 +109,7 @@ Required server config:
 
 Deployment layout example:
 
-- `/src` deployed to web root (`/`)
+- contents of `dist/` (created by `npm run build`) deployed to web root (`/`)
 - `/api/chat.php` deployed to `/api/chat.php`
 - docs either:
   - deployed to `/docs` and `AI_DOCS_DIR=docs`, or
@@ -117,7 +117,7 @@ Deployment layout example:
 
 Important deployment note:
 
-- The FTP workflow deploys `src/`, `api/`, and `docs/` but intentionally excludes `.env` files.
+- The FTP workflow deploys the built website, `api/`, and `docs/` but intentionally excludes `.env` files.
 - Upload/provision `/.env` on the host separately (or set host-level env vars).
 
 Optional:

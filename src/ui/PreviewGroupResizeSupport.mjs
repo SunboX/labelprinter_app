@@ -22,6 +22,8 @@ export class PreviewGroupResizeSupport {
         const bounds = AlignmentUtils.computeBoundingRect(entries.map((entry) => entry.boundsCss))
         let element = renderer._groupResizeElement
         if (!element) {
+            const interact = renderer._resolveInteract()
+            if (!interact) return
             element = document.createElement('div')
             element.className = 'preview-group-hitbox'
             Object.assign(element.style, { position: 'absolute', pointerEvents: 'none', touchAction: 'none' })
@@ -44,16 +46,14 @@ export class PreviewGroupResizeSupport {
             }
             renderer._interactionLayer.appendChild(element)
             renderer._groupResizeElement = element
-            const interactable = renderer
-                ._requireInteract()(element)
-                .resizable({
-                    edges: { left: true, right: true, top: true, bottom: true },
-                    listeners: {
-                        start: (event) => PreviewGroupResizeSupport.start(renderer, event),
-                        move: (event) => PreviewGroupResizeSupport.move(renderer, event),
-                        end: () => PreviewGroupResizeSupport.end(renderer)
-                    }
-                })
+            const interactable = interact(element).resizable({
+                edges: { left: true, right: true, top: true, bottom: true },
+                listeners: {
+                    start: (event) => PreviewGroupResizeSupport.start(renderer, event),
+                    move: (event) => PreviewGroupResizeSupport.move(renderer, event),
+                    end: () => PreviewGroupResizeSupport.end(renderer)
+                }
+            })
             interactable.actionChecker((_pointer, event) => {
                 if (InteractionUtils.isAdditiveSelectionModifier(event)) return null
                 const name = event.target?.closest('[data-group-handle]')?.dataset.groupHandle
