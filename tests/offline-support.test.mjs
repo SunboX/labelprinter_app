@@ -17,8 +17,8 @@ afterEach(() => {
 })
 
 /** Start the status indicator with a browser double and translations represented by their keys. */
-async function start(workers) {
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: workers } })
+async function start(workers, userActivation) {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: workers, userActivation } })
     const status = {
         dataset: {},
         hidden: true,
@@ -92,6 +92,30 @@ describe('offline readiness indicator', () => {
         installing.state = 'redundant'
         installing.dispatchEvent(new Event('statechange'))
         assert.equal(status.textContent, 'offline.unavailable')
+    })
+
+    it('starts a release that was downloaded during an earlier visit', async (context) => {
+        const originalLocation = globalThis.location
+        context.after(() => (globalThis.location = originalLocation))
+        const visits = [
+            { reloads: 1 },
+            { reloads: 0, reason: 'somebody works on the label already', active: true },
+            { reloads: 0, reason: 'the link may print', search: '?autoPrint=true' },
+            { reloads: 0, reason: 'the page is not controlled and therefore current', controller: null }
+        ]
+        for (const { reloads, reason, active = false, search = '', controller = { postMessage: () => {} } } of visits) {
+            const reload = mock.fn()
+            globalThis.location = { search, reload }
+            const waiting = { postMessage: mock.fn() }
+            const registration = { waiting, active: controller ?? { postMessage: () => {} } }
+            const workers = Object.assign(new EventTarget(), { controller, register: async () => registration })
+            await start(workers, { hasBeenActive: active })
+            assert.equal(waiting.postMessage.mock.callCount(), reloads, reason)
+            assert.equal(reload.mock.callCount(), 0, 'waits for the new worker')
+            workers.dispatchEvent(new Event('controllerchange'))
+            workers.dispatchEvent(new Event('controllerchange'))
+            assert.equal(reload.mock.callCount(), reloads, reason)
+        }
     })
 
     it('handles unsupported browsers and rejected first registrations', async () => {

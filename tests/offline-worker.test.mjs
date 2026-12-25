@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { describe, it } from 'node:test'
+import { describe, it, mock } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 const source = await readFile('src/service-worker.js', 'utf8')
@@ -12,8 +12,9 @@ const origin = 'https://labelprinter.app'
 const files = { '/index.html': 'sha256-shell', '/main.mjs': 'sha256-main', '/i18n/de.json': 'sha256-de' }
 
 /** Run the real worker handlers with an in-memory cache shared across simulated releases. */
-function worker({ inventory = files, stored = new Map(), development = false, missing = '' } = {}) {
+function worker({ inventory = files, stored = new Map(), development = false, missing = '', pages = [] } = {}) {
     const handlers = {}
+    const skipWaiting = mock.fn(async () => {})
     const downloads = []
     const cache = {
         keys: async () => Array.from(stored.values()),
@@ -37,7 +38,8 @@ function worker({ inventory = files, stored = new Map(), development = false, mi
     }
     const self = {
         location: { origin },
-        clients: { claim: async () => {} },
+        clients: { claim: async () => {}, matchAll: async () => pages },
+        skipWaiting,
         addEventListener: (type, handler) => (handlers[type] = handler)
     }
     runInNewContext(source, {
@@ -67,7 +69,7 @@ function worker({ inventory = files, stored = new Map(), development = false, mi
             request: { url: new URL(path, origin).href, method: 'GET', headers: new Headers(), ...options }
         })
     }
-    return { stored, downloads, dispatch, request }
+    return { stored, downloads, skipWaiting, dispatch, request }
 }
 
 describe('offline service worker', () => {
@@ -127,6 +129,33 @@ describe('offline service worker', () => {
         await update.dispatch('activate')
         assert.equal(first.stored.size, 3)
         assert.equal(await update.request('/main.mjs'), 'sha256-next')
+    })
+
+    it('replaces a waiting release after a reload unless another editor is open', async () => {
+        const bundled = { '/index.html': 'sha256-shell', '/assets/app/main-A1.js': 'sha256-main' }
+        for (const [pages, calls] of [
+            [['reloaded editor'], 1],
+            [['reloaded editor', 'other editor'], 0]
+        ]) {
+            const app = worker({ inventory: bundled, pages })
+            await app.dispatch('install')
+            assert.equal(app.skipWaiting.mock.callCount(), 0, 'open editors keep their files')
+            await app.dispatch('message', { data: 'take-over' })
+            assert.equal(app.skipWaiting.mock.callCount(), calls)
+        }
+    })
+
+    it('replaces the unbundled releases before 1.6.0 with the next reload', async () => {
+        const { stored, dispatch } = worker()
+        await dispatch('install')
+        const bundled = { '/index.html': 'sha256-next', '/assets/app/main-A1.js': 'sha256-main' }
+        const update = worker({ inventory: bundled, stored })
+        await update.dispatch('install')
+        assert.equal(update.skipWaiting.mock.callCount(), 1)
+        await update.dispatch('activate')
+        const next = worker({ inventory: { ...bundled, '/index.html': 'sha256-later' }, stored })
+        await next.dispatch('install')
+        assert.equal(next.skipWaiting.mock.callCount(), 0)
     })
 
     it('keeps files with a revision in their name under their plain address', async () => {

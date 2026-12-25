@@ -36,7 +36,30 @@ async function prepareOffline() {
     }
 }
 
-/** Remove obsolete revisions only after the previous worker has no open editors left. */
+/** Store the release. Open editors keep the previous one, see takeOver(). */
+async function install() {
+    await prepareOffline()
+    // Editors before 1.6.0 cannot ask for their successor. They keep working without their stored files,
+    // so the new release may start with the next reload instead of waiting for every tab to close.
+    const cache = await caches.open(cacheName)
+    const stored = await cache.keys()
+    if (!keys.has('/main.mjs') && stored.some(({ url }) => new URL(url).pathname === '/main.mjs')) {
+        await self.skipWaiting()
+    }
+}
+
+/**
+ * Replace the previous release for a page that has just started. A reload alone would not do that,
+ * and on a phone a tab may stay open forever. Another open editor still needs the files of its release.
+ */
+async function takeOver() {
+    const pages = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })
+    if (pages.length < 2) {
+        await self.skipWaiting()
+    }
+}
+
+/** Remove obsolete revisions. By now no editor needs the files of the previous release. */
 async function activate() {
     const cache = await caches.open(cacheName)
     const current = new Set(keys.values())
@@ -116,11 +139,14 @@ async function reportStatus(client) {
     client.postMessage({ type: 'offline-status', version, ready })
 }
 
-self.addEventListener('install', (event) => event.waitUntil(prepareOffline()))
+self.addEventListener('install', (event) => event.waitUntil(install()))
 self.addEventListener('activate', (event) => event.waitUntil(activate()))
 self.addEventListener('message', (event) => {
     if (event.data === 'offline-status' && event.source) {
         event.waitUntil(reportStatus(event.source))
+    }
+    if (event.data === 'take-over') {
+        event.waitUntil(takeOver())
     }
 })
 self.addEventListener('fetch', (event) => {

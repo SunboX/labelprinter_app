@@ -54,6 +54,9 @@ export class OfflineSupport {
             workers.addEventListener('controllerchange', () => check(workers.controller))
             check(workers.controller)
             const registration = await workers.register('/service-worker.js', { updateViaCache: 'none' })
+            if (registration.waiting) {
+                OfflineSupport.#useWaitingRelease(workers, registration.waiting)
+            }
             const installing = registration.installing
             if (registration.active) {
                 check(registration.active)
@@ -72,5 +75,20 @@ export class OfflineSupport {
                 show('unavailable')
             }
         }
+    }
+
+    /**
+     * Starts the release that was downloaded during an earlier visit.
+     * @param {ServiceWorkerContainer} workers
+     * @param {ServiceWorker} waiting
+     */
+    static #useWaitingRelease(workers, waiting) {
+        // Only a start that nobody has touched yet may happen twice. Links with parameters may print right away.
+        if (!workers.controller || navigator.userActivation?.hasBeenActive !== false || location.search) {
+            return
+        }
+        workers.addEventListener('controllerchange', () => location.reload(), { once: true })
+        // The worker does not answer while another editor is open.
+        waiting.postMessage('take-over')
     }
 }

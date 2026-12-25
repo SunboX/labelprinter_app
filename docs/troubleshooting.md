@@ -6,6 +6,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Troubleshooting
 
+## The Page Still Shows The Previous Version
+
+The browser opens the stored version at once and downloads an update in the background. Wait a moment and reload the page. If several tabs or windows show the app, save your work and close all but one of them first. The version is at the bottom of the page.
+
 ## Offline Access Is Missing
 
 Save any work, reconnect to the internet and open the same HTTPS address in the same browser profile. Wait for **Available offline**. If the header still says **Online only**, check that site storage and service workers are allowed and there is space on the device. Private windows may discard their storage when closed.
