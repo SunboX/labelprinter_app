@@ -50,4 +50,18 @@ export class StartupTasks {
             runtime.addEventListener('load', () => resolve(), { once: true })
         })
     }
+
+    /**
+     * Notices when somebody starts to use the page.
+     * `navigator.userActivation` cannot tell: Safari on the iPhone reports it two seconds after loading a page that nobody has touched.
+     * @param {any} [runtime=globalThis]
+     * @returns {() => boolean} Returns whether there has been any input so far.
+     */
+    static watchInput(runtime = globalThis) {
+        let used = false
+        for (const type of ['pointerdown', 'keydown', 'drop']) {
+            runtime.addEventListener(type, () => (used = true), { capture: true, once: true, passive: true })
+        }
+        return () => used
+    }
 }

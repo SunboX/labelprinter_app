@@ -238,6 +238,40 @@ describe('print-controller network printing', () => {
         assert.equal(els.print.disabled, false)
     })
 
+    it('names the browser as the reason if it never lets an HTTPS page reach a printer', async (context) => {
+        const originalLocation = globalThis.location
+        context.after(() => (globalThis.location = originalLocation))
+        const translate = await loadTranslate()
+        const page = { protocol: 'https:', hostname: 'www.example.com' }
+        // Firefox knows the permission for the local network and blocks the request regardless of it.
+        for (const state of ['prompt', 'granted', 'denied']) {
+            const BlockedBackend = class extends WebNetworkBackend {
+                /**
+                 * @param {object} options
+                 */
+                constructor(options) {
+                    super({
+                        ...options,
+                        fetch: async () => {
+                            throw new TypeError('Load failed')
+                        },
+                        permissions: { query: async () => ({ state }) },
+                        location: page,
+                        acceptMs: 20,
+                        holdBaseMs: 60
+                    })
+                }
+            }
+            const { controller, statusUpdates } = createHarness({ networkBackendClass: BlockedBackend, translate })
+            globalThis.location = page
+
+            await printQuietly(controller)
+
+            assert.equal(statusUpdates.at(-1).type, 'error')
+            assert.match(statusUpdates.at(-1).text, /^This browser cannot print over Wi-Fi \/ LAN from an HTTPS page/, state)
+        }
+    })
+
     it('reports a denied local network permission on a public page', async () => {
         const translate = await loadTranslate()
         const DeniedBackend = class extends WebNetworkBackend {

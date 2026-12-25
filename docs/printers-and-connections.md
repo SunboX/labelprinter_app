@@ -58,6 +58,20 @@ Use HTTPS or `http://localhost` with a browser that supports the selected device
 
 Wi-Fi / LAN printing needs the printer and your computer on the same network. On the hosted HTTPS app use Chrome or Edge 142 or newer and allow local network access. A local development server started with `npm start` can also send jobs from `localhost`.
 
+| Browser | USB, Bluetooth Low Energy | Bluetooth Classic | Wi-Fi / LAN on the hosted app | Design, save, share, work offline |
+| --- | --- | --- | --- | --- |
+| Chrome and Edge on a computer | yes | yes | yes, from version 142 | yes |
+| Firefox on a computer | no | offers the port chooser, not tested with a printer | no, blocked on HTTPS pages | yes |
+| Safari on the Mac, all browsers on iPhone and iPad | no | no | no, blocked on HTTPS pages | yes |
+
+If your browser cannot print, design the label there and send it with **Share** to a computer with Chrome or Edge. The app says so when you click **Print**.
+
+![German message on an iPhone after a tap on Print](./images/iphone-print-message.png)
+
+*Screenshot from 2026-12-25: Safari on a simulated iPhone 17 with iOS 27.3, local copy of version 1.6.2.*
+
+*Checked on 2026-12-25 with version 1.6.2 in Chrome 159, Firefox 162 and Safari 27.2 on a Mac and Safari on a simulated iPhone 17 with iOS 27.3. A test program in the local network took the place of a Wi-Fi printer. USB and Bluetooth were checked without a printer.*
+
 ## Connection Method 1: WebUSB (USB)
 
 1. Connect the printer using a USB data cable. On PT-1230PC and PT-2430PC select **E** mode. On models with Editor Lite, turn it off so the printer exposes a printing interface.

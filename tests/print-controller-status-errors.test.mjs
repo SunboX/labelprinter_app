@@ -214,6 +214,22 @@ afterEach(() => {
 })
 
 describe('print-controller printer status errors', () => {
+    it('explains before rendering that the browser cannot reach USB and Bluetooth printers', async () => {
+        for (const [backend, connection] of [
+            ['usb', 'USB'],
+            ['ble', 'Bluetooth']
+        ]) {
+            Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} })
+            const { controller, els, statusUpdates } = createControllerHarness({
+                translate: (key, params) => [key, params?.connection].filter(Boolean).join('|')
+            })
+            controller.state.backend = backend
+            await controller.print()
+            assert.deepEqual(statusUpdates, [{ text: `print.browserUnsupported|${connection}`, type: 'error' }])
+            assert.equal(els.print.disabled, false)
+        }
+    })
+
     for (const [code, key] of [
         ['PRINTER_STATUS_TIMEOUT', 'print.printerStatusTimeout'],
         ['PRINTER_NOT_READY', 'print.printerNotReady'],

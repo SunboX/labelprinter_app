@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { WebNetworkBackend } from 'labelprinterkit-web/src/index.mjs'
+import { BrowserPrintSupport } from '../BrowserPrintSupport.mjs'
 import { NetworkPrinterMessageUtils } from '../NetworkPrinterMessageUtils.mjs'
 import { NetworkPrinterPreferences } from '../NetworkPrinterPreferences.mjs'
 import { NetworkPrinterStatus } from '../NetworkPrinterStatus.mjs'
@@ -181,7 +182,10 @@ export class NetworkPrinterPanel {
         }
         if (sequence !== this.#requestSequence) return
         this.#pending = null
-        this.#note = NetworkPrinterMessageUtils.describeProbe(result, this.#translate, host)
+        const obstacle = result.reachable ? null : BrowserPrintSupport.findObstacle('net', this.#translate)
+        this.#note = obstacle
+            ? { text: obstacle, type: 'error' }
+            : NetworkPrinterMessageUtils.describeProbe(result, this.#translate, host)
         this.#setStatus(this.#note.text, this.#note.type)
         this.render()
     }

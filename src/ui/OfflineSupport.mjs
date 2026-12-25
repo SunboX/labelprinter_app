@@ -9,9 +9,10 @@ export class OfflineSupport {
      * @param {HTMLElement} status
      * @param {(key: string) => string} translate
      * @param {(version: string) => void} onVersion
+     * @param {() => boolean} isInUse Whether somebody has touched the page since it opened
      * @returns {Promise<void>}
      */
-    static async start(status, translate, onVersion) {
+    static async start(status, translate, onVersion, isInUse) {
         if (!status) {
             return
         }
@@ -54,7 +55,8 @@ export class OfflineSupport {
             workers.addEventListener('controllerchange', () => check(workers.controller))
             check(workers.controller)
             const registration = await workers.register('/service-worker.js', { updateViaCache: 'none' })
-            if (registration.waiting) {
+            // Only a start that nobody has touched yet may happen twice. Links with parameters may print right away.
+            if (registration.waiting && !isInUse() && !location.search) {
                 OfflineSupport.#useWaitingRelease(workers, registration.waiting)
             }
             const installing = registration.installing
@@ -83,8 +85,8 @@ export class OfflineSupport {
      * @param {ServiceWorker} waiting
      */
     static #useWaitingRelease(workers, waiting) {
-        // Only a start that nobody has touched yet may happen twice. Links with parameters may print right away.
-        if (!workers.controller || navigator.userActivation?.hasBeenActive !== false || location.search) {
+        // Without a controlling worker the page came from the server and is current.
+        if (!workers.controller) {
             return
         }
         workers.addEventListener('controllerchange', () => location.reload(), { once: true })

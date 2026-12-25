@@ -34,6 +34,14 @@ describe('narrow windows', () => {
         assert.match(source, /computePreviewMetrics\([^)]*isCompact\s*\)/)
     })
 
+    it('let the preview become narrower again after a phone was turned', () => {
+        // The ruler and the preview have fixed widths, which would otherwise hold the column open.
+        assert.match(css, /\.stage \{[^}]*grid-template-columns: minmax\(0, 1fr\);/)
+        for (const row of ['ruler-bar', 'stage-body']) {
+            assert.match(css, new RegExp(`\\.${row} \\{[^}]*grid-template-columns: 36px minmax\\(0, 1fr\\);`))
+        }
+    })
+
     it('keep the chosen printer settings readable on small phones', () => {
         const phone = readMedia('max-width: 430px')
         assert.match(phone, /select \{\s*padding-inline: 6px;/)

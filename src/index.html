@@ -185,6 +185,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                                 inputmode="url"
                                 autocomplete="off"
                                 autocapitalize="off"
+                                autocorrect="off"
                                 spellcheck="false"
                                 placeholder="IP address or host name"
                                 data-i18n-placeholder="sidebar.network.hostPlaceholder"
@@ -231,14 +232,42 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     <div class="section-title" data-i18n="sidebar.ble.title">BLE</div>
                     <div class="ble-fields" hidden>
                         <div class="field split">
-                            <input data-ble-service placeholder="Service UUID" data-i18n-placeholder="sidebar.ble.servicePlaceholder" />
-                            <input data-ble-write placeholder="Write characteristic UUID" data-i18n-placeholder="sidebar.ble.writePlaceholder" />
+                            <input
+                                data-ble-service
+                                autocapitalize="off"
+                                autocorrect="off"
+                                spellcheck="false"
+                                placeholder="Service UUID"
+                                data-i18n-placeholder="sidebar.ble.servicePlaceholder"
+                            />
+                            <input
+                                data-ble-write
+                                autocapitalize="off"
+                                autocorrect="off"
+                                spellcheck="false"
+                                placeholder="Write characteristic UUID"
+                                data-i18n-placeholder="sidebar.ble.writePlaceholder"
+                            />
                         </div>
                         <div class="field">
-                            <input data-ble-notify placeholder="Notify characteristic UUID (optional)" data-i18n-placeholder="sidebar.ble.notifyPlaceholder" />
+                            <input
+                                data-ble-notify
+                                autocapitalize="off"
+                                autocorrect="off"
+                                spellcheck="false"
+                                placeholder="Notify characteristic UUID (optional)"
+                                data-i18n-placeholder="sidebar.ble.notifyPlaceholder"
+                            />
                         </div>
                         <div class="field">
-                            <input data-ble-filter placeholder="Name prefix (optional, e.g. PT-)" data-i18n-placeholder="sidebar.ble.filterPlaceholder" />
+                            <input
+                                data-ble-filter
+                                autocapitalize="off"
+                                autocorrect="off"
+                                spellcheck="false"
+                                placeholder="Name prefix (optional, e.g. PT-)"
+                                data-i18n-placeholder="sidebar.ble.filterPlaceholder"
+                            />
                         </div>
                     </div>
                     <p class="muted small" data-i18n="sidebar.ble.hint">Visible when WebBluetooth is selected.</p>

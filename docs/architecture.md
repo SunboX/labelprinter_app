@@ -34,7 +34,7 @@ This repository is the label printer application (editor/UI) and references `lab
 - `tools/OfflineAssets.mjs` describes the published files with the app version and a SHA-256 digest each. The build lists its own output. For the local server it lists the sources, so include new runtime directories or vendor entry points there.
 - `src/service-worker.js` imports the generated list and caches each URL under its content digest. An install downloads missing revisions in batches and verifies their integrity. An incomplete update leaves the last working version active. A complete update waits, because an open editor still needs the files of its own release.
 - On the hosted site the worker serves the active release from Cache Storage. The development server generates the list on demand and the worker tries the local server first so source edits are visible. Only known editor navigations reuse cached HTML for query links. All other query URLs, third-party services, API traffic and printer requests bypass this logic.
-- `src/ui/OfflineSupport.mjs` updates the header after the worker verifies its cache. The worker supplies the cached app version for the footer and project files. On the first visit a background metadata request can supply the version while the cache fills. When an update has been waiting since an earlier visit, the page asks its worker to take over and loads again. This only happens right after the start, without URL parameters and while no other editor is open. After a deployment the second visit or reload therefore shows the new release.
+- `src/ui/OfflineSupport.mjs` updates the header after the worker verifies its cache. The worker supplies the cached app version for the footer and project files. On the first visit a background metadata request can supply the version while the cache fills. When an update has been waiting since an earlier visit, the page asks its worker to take over and loads again. This only happens right after the start, without URL parameters and while no other editor is open. `StartupTasks.watchInput()` notices whether somebody already uses the page. `navigator.userActivation` cannot tell, because Safari on the iPhone reports it about two seconds after loading a page that nobody has touched. After a deployment the second visit or reload therefore shows the new release.
 
 ## Loading And Rendering
 
@@ -55,6 +55,12 @@ The editor has one column up to a window width of 1280 px. The rules are in `src
 ![Editor on a phone before and after the change](./images/phone-layout.png)
 
 *Screenshots from 2026-12-25: Chrome, 390 × 780 px, local copies of versions 1.5.0 and 1.6.0.*
+
+Ruler and preview get their width from the script. Their grid columns start at 0 (`minmax(0, 1fr)`), so they also shrink when a phone is turned back or a window gets narrower.
+
+![The same label on an iPhone that was turned to landscape and back, before and after the change](./images/iphone-turned-back.png)
+
+*Screenshots from 2026-12-25: Safari on a simulated iPhone 17 with iOS 27.3, local copies of versions 1.6.1 and 1.6.2.*
 
 ## Legal Pages And Analytics Consent
 
@@ -115,7 +121,8 @@ The editor has one column up to a window width of 1280 px. The rules are in `src
 3. `src/AppRuntimeConfig.mjs` wraps the catalog drivers with `MediaWidthCompatiblePrinterFactory`. The toolkit provides job, page, status and compression primitives. P700, H500 and E500 use its existing printer classes, and P750W and E550W keep its normal-resolution path.
 4. `src/PTouchRasterPrinter.mjs` handles model-specific initialization, print information, cutting, page termination and status replies. `src/PTouchRasterPage.mjs` fits each page to a 112-, 128-, 384- or 560-pin head and produces raw or PackBits raster lines. The 560-pin family uses an offset print area. A larger wire raster retains the source image's detail.
 5. The toolkit supplies WebUSB, Web Bluetooth and browser network transports. `src/BluetoothSerialBackend.mjs` requests a paired Bluetooth Classic SPP port before rendering, buffers fragmented replies and releases the port after each job. The raw network print port has no status return channel.
-6. `src/NetworkPrintJob.mjs` checks each PT-E550W network job through `src/NetworkPrinterStatus.mjs`. The optional Manifest V3 extension in `browser-extension/` reads the approved printer's HTML and WSD status. The app checks freshness again at dispatch, after the toolkit queue and permission prompts. See [automatic checks](./printers-and-connections.md#automatic-checks-for-the-pt-e550w).
+6. `src/BrowserPrintSupport.mjs` explains why a browser cannot print. A missing USB or Bluetooth interface is known before the job starts. For Wi-Fi / LAN on an HTTPS page it checks whether the browser reads the request option `targetAddressSpace`, because only such browsers let the job through. The permission `local-network` is no indication: Firefox 162 knows it and blocks the request even if the visitor granted it.
+7. `src/NetworkPrintJob.mjs` checks each PT-E550W network job through `src/NetworkPrinterStatus.mjs`. The optional Manifest V3 extension in `browser-extension/` reads the approved printer's HTML and WSD status. The app checks freshness again at dispatch, after the toolkit queue and permission prompts. See [automatic checks](./printers-and-connections.md#automatic-checks-for-the-pt-e550w).
 
 See [printer profiles and reference material](./printers-and-connections.md) for per-model capabilities and hardware verification limits.
 

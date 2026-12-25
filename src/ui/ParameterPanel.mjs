@@ -4,6 +4,7 @@
 
 import { ParameterTemplateUtils } from '../ParameterTemplateUtils.mjs'
 import { ParameterDataFileUtils } from '../ParameterDataFileUtils.mjs'
+import { ExactInputUtils } from './ExactInputUtils.mjs'
 
 /**
  * Manages parameter definitions, uploaded parameter data, validation, and preview rendering.
@@ -370,7 +371,7 @@ export class ParameterPanel {
             nameField.className = 'field'
             const nameLabel = document.createElement('label')
             nameLabel.textContent = this.translate('parameters.name')
-            const nameInput = document.createElement('input')
+            const nameInput = ExactInputUtils.keepAsTyped(document.createElement('input'))
             nameInput.value = parameter.name
             nameInput.placeholder = this.translate('parameters.namePlaceholder')
             nameInput.addEventListener('input', (e) => {
@@ -384,7 +385,7 @@ export class ParameterPanel {
             defaultField.className = 'field'
             const defaultLabel = document.createElement('label')
             defaultLabel.textContent = this.translate('parameters.default')
-            const defaultInput = document.createElement('input')
+            const defaultInput = ExactInputUtils.keepAsTyped(document.createElement('input'))
             defaultInput.value = parameter.defaultValue
             defaultInput.placeholder = this.translate('parameters.defaultPlaceholder')
             defaultInput.addEventListener('input', (e) => {

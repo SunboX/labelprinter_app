@@ -96,12 +96,14 @@
     position: relative;
     display: grid;
     grid-template-rows: 32px 1fr;
+    /* Ruler and preview have fixed widths. Without the 0 they would keep the column wide after a phone was turned or a window got narrower. */
+    grid-template-columns: minmax(0, 1fr);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
 }
 
 .ruler-bar {
     display: grid;
-    grid-template-columns: 36px 1fr;
+    grid-template-columns: 36px minmax(0, 1fr);
 }
 
 .ruler-corner {
@@ -119,7 +121,7 @@
 
 .stage-body {
     display: grid;
-    grid-template-columns: 36px 1fr;
+    grid-template-columns: 36px minmax(0, 1fr);
     height: 100%;
     /* The height that the preview chooses for the usual 260 × 140 mm next to ruler, padding and tape width. */
     min-height: min(630px, (100cqw - 80px) * 140 / 260);

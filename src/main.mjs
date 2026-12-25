@@ -25,6 +25,7 @@ import { CodeRasterWorkerClient } from './ui/CodeRasterWorkerClient.mjs'
 import { ParameterValidationWorkerClient } from './ui/ParameterValidationWorkerClient.mjs'
 import { Resolution } from 'labelprinterkit-web/src/index.mjs'
 import { Media } from './PrinterMedia.mjs'
+const isInUse = StartupTasks.watchInput()
 const els = AppElements.query(document)
 const printerMap = AppRuntimeConfig.createPrinterMap()
 const shapeTypes = AppRuntimeConfig.createShapeTypes()
@@ -953,7 +954,7 @@ async function startApp() {
     void app.loadFontChoices()
     await StartupTasks.pageLoaded()
     await StartupTasks.whenIdle()
-    void OfflineSupport.start(els.offlineStatus, translate, setAppVersion)
+    void OfflineSupport.start(els.offlineStatus, translate, setAppVersion, isInUse)
     // The service worker stores the other languages as well if this request fails.
     i18n.loadRemainingLocales().catch((error) => console.debug('[I18n] preload failed:', error?.message))
     await featuresStarted

@@ -1,4 +1,5 @@
 import { EditorImageClipboard } from './EditorImageClipboard.mjs'
+import { ExactInputUtils } from './ExactInputUtils.mjs'
 import { FontFamilyUtils } from '../FontFamilyUtils.mjs'
 import { BarcodeUtils } from '../BarcodeUtils.mjs'
 import { QrSizeUtils } from '../QrSizeUtils.mjs'
@@ -596,7 +597,8 @@ export class ItemsEditor {
                     : item.type === 'qr'
                       ? this.translate('itemsEditor.fieldQrContent')
                       : this.translate('itemsEditor.fieldBarcodeContent')
-            const input = item.type === 'text' ? document.createElement('textarea') : document.createElement('input')
+            const input =
+                item.type === 'text' ? document.createElement('textarea') : ExactInputUtils.keepAsTyped(document.createElement('input'))
             input.value = item.type === 'text' ? item.text : item.data
             input.rows = 2
             input.addEventListener('input', (e) => {

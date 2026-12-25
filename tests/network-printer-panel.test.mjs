@@ -307,6 +307,20 @@ describe('network printer panel', () => {
         )
     })
 
+    it('names the browser as the reason if it never lets this page reach a printer', async (context) => {
+        const originalLocation = globalThis.location
+        context.after(() => (globalThis.location = originalLocation))
+        globalThis.location = { protocol: 'https:' }
+        const probeResults = [{ reachable: false, blocked: false }, { reachable: true }]
+        const { panel, els, statuses } = createHarness({ host: '192.168.0.50', probeResults })
+        await panel.checkConnection()
+        assert.equal(els.networkInfo.textContent, 'print.browserUnsupportedNetwork')
+        assert.deepEqual(statuses.at(-1), { text: 'print.browserUnsupportedNetwork', type: 'error' })
+        // Some browsers let visitors lift the block for a page.
+        await panel.checkConnection()
+        assert.deepEqual(statuses.at(-1), { text: 'network.reachable|192.168.0.50', type: 'success' })
+    })
+
     it('shows that a check is running and does not start a second one', async () => {
         let finishProbe
         const pending = new Promise((resolve) => {

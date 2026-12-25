@@ -36,6 +36,8 @@ Choose a connection and model in the [printer guide](./docs/printers-and-connect
 | Wi-Fi / LAN | 8 |
 | WebBluetooth (BLE) | All 52 via a compatible transparent adapter |
 
+Print from Chrome or Edge on a computer. Other browsers, including all browsers on the iPhone, can design, save and share labels, but reach no USB, Bluetooth Low Energy or Wi-Fi printer. See the [browser requirements](./docs/printers-and-connections.md#browser-and-environment-requirements).
+
 Pair Bluetooth Classic printers in the computer's Bluetooth settings before printing. For each profile the app checks the selected tape and resolution before sending the job.
 
 **PT-E550W over Wi-Fi / LAN.** The [optional browser extension](./docs/printers-and-connections.md#automatic-checks-for-the-pt-e550w) reads the installed tape width and printer status before each job. Under **Network**, open **Set up automatic checks** to download the extension. Use **Read status** to verify setup without printing. Without the extension, confirm the tape manually for each PT-E550W network job.

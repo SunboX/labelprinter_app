@@ -11,6 +11,7 @@ import {
     WebUSBBackend
 } from 'labelprinterkit-web/src/index.mjs'
 import { BluetoothSerialBackend } from '../BluetoothSerialBackend.mjs'
+import { BrowserPrintSupport } from '../BrowserPrintSupport.mjs'
 import { PrinterCatalog } from '../PrinterCatalog.mjs'
 import { QrSizeUtils } from '../QrSizeUtils.mjs'
 import { Media } from '../PrinterMedia.mjs'
@@ -87,6 +88,13 @@ export class PrintController {
             return
         }
 
+        // Visitors can lift the block of network requests in some browsers, so only a failed job tells.
+        const obstacle = mode === 'net' ? null : BrowserPrintSupport.findObstacle(mode, this.translate)
+        if (obstacle) {
+            this.setStatus(obstacle, 'error')
+            return
+        }
+
         this.setStatus(
             normalizedValueMaps.length > 1
                 ? this.translate('print.renderingMany', { count: normalizedValueMaps.length })
@@ -148,7 +156,9 @@ export class PrintController {
                 return this.translate('print.highRequiresLaminatedTape')
         }
         if (NetworkPrinterMessageUtils.isNetworkError(error)) {
-            return NetworkPrinterMessageUtils.describeError(error, this.translate, this.#resolveNetworkHost())
+            const isUnreachable = error.code === 'PRINTER_UNREACHABLE' || error.code === 'ACCESS_BLOCKED'
+            const obstacle = isUnreachable ? BrowserPrintSupport.findObstacle('net', this.translate) : null
+            return obstacle || NetworkPrinterMessageUtils.describeError(error, this.translate, this.#resolveNetworkHost())
         }
         return null
     }

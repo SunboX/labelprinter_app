@@ -64,6 +64,17 @@ describe('startup tasks', () => {
         assert.equal(await isResolved(idle), true)
     })
 
+    it('notices input itself, because Safari on the iPhone reports activity without any', () => {
+        for (const type of ['pointerdown', 'keydown', 'drop']) {
+            const runtime = new ManualWindow()
+            runtime.navigator = { userActivation: { hasBeenActive: true } }
+            const isInUse = StartupTasks.watchInput(runtime)
+            assert.equal(isInUse(), false)
+            runtime.listeners[type]()
+            assert.equal(isInUse(), true, type)
+        }
+    })
+
     it('waits for the load event unless the page has loaded already', async () => {
         const runtime = new ManualWindow()
         const loaded = StartupTasks.pageLoaded(runtime)

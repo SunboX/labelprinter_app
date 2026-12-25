@@ -101,6 +101,14 @@ Choose the connection first. The list shows only models available on that backen
 
 For a high-resolution tape warning, insert a laminated cassette or choose **LOW**. On a manual-cut printer check whether the device is waiting for you to cut the tape before the next page. If a status request times out, check the device for a label or error before retrying to avoid duplicate jobs.
 
+## This Browser Cannot Print
+
+Safari, Firefox and all browsers on the iPhone lack some or all connections to a printer. The [browser table](./printers-and-connections.md#browser-and-environment-requirements) lists them. Your label is not lost:
+
+1. Click **Share** and send the link to a computer. For large labels use **Save** and send the project file.
+2. Open the link there in Chrome or Edge. Open a project file with **Load**.
+3. Choose the connection and click **Print**.
+
 ## Bluetooth Classic Printer Missing Or Disconnected
 
 1. Confirm the printer is powered on and paired in the computer's Bluetooth settings. Close any application holding its serial connection.

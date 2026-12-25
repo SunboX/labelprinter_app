@@ -53,6 +53,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - Use getters/setters when exposing controlled mutable class state (for example callbacks or derived config values).
 - Use `async`/`await` for naturally asynchronous operations (file APIs, network, device access); avoid unnecessary async wrappers for synchronous logic.
 - Use `main.mjs` as the entry module for `src/` and keep the HTML script tag in sync.
+- Pass text fields for codes, names and addresses through `ExactInputUtils.keepAsTyped()`, so phones do not correct what somebody types.
 
 ## Testing Guidelines
 - Do not add a root-level test runner; use repo scripts (`npm test`).

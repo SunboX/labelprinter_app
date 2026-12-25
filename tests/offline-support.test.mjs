@@ -17,8 +17,8 @@ afterEach(() => {
 })
 
 /** Start the status indicator with a browser double and translations represented by their keys. */
-async function start(workers, userActivation) {
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: workers, userActivation } })
+async function start(workers, isInUse = () => false) {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: workers } })
     const status = {
         dataset: {},
         hidden: true,
@@ -31,7 +31,8 @@ async function start(workers, userActivation) {
     await OfflineSupport.start(
         status,
         (key) => key,
-        (version) => versions.push(version)
+        (version) => versions.push(version),
+        isInUse
     )
     return { status, versions }
 }
@@ -99,17 +100,17 @@ describe('offline readiness indicator', () => {
         context.after(() => (globalThis.location = originalLocation))
         const visits = [
             { reloads: 1 },
-            { reloads: 0, reason: 'somebody works on the label already', active: true },
+            { reloads: 0, reason: 'somebody works on the label already', inUse: true },
             { reloads: 0, reason: 'the link may print', search: '?autoPrint=true' },
             { reloads: 0, reason: 'the page is not controlled and therefore current', controller: null }
         ]
-        for (const { reloads, reason, active = false, search = '', controller = { postMessage: () => {} } } of visits) {
+        for (const { reloads, reason, inUse = false, search = '', controller = { postMessage: () => {} } } of visits) {
             const reload = mock.fn()
             globalThis.location = { search, reload }
             const waiting = { postMessage: mock.fn() }
             const registration = { waiting, active: controller ?? { postMessage: () => {} } }
             const workers = Object.assign(new EventTarget(), { controller, register: async () => registration })
-            await start(workers, { hasBeenActive: active })
+            await start(workers, () => inUse)
             assert.equal(waiting.postMessage.mock.callCount(), reloads, reason)
             assert.equal(reload.mock.callCount(), 0, 'waits for the new worker')
             workers.dispatchEvent(new Event('controllerchange'))
